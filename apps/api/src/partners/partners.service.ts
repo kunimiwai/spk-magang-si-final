@@ -38,6 +38,7 @@ export class PartnersService {
         availability: input.availability ?? "PERLU_KONFIRMASI",
         verification: input.verification ?? "BELUM_ADA",
         sourceDescription: input.sourceDescription,
+        sourceCheckedAt: input.verification && input.verification !== "BELUM_ADA" ? new Date() : null,
         scoreDta: input.scoreDta, scorePsi: input.scorePsi, scoreSia: input.scoreSia,
       },
     });
@@ -55,6 +56,7 @@ export class PartnersService {
         distanceKm: input.distanceKm, minimumGrade: input.minimumGrade,
         availability: input.availability, verification: input.verification,
         sourceDescription: input.sourceDescription,
+        sourceCheckedAt: input.verification ? (input.verification === "BELUM_ADA" ? null : new Date()) : undefined,
         scoreDta: input.scoreDta, scorePsi: input.scorePsi, scoreSia: input.scoreSia,
       },
     });
