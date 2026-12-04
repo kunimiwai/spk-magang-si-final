@@ -7,13 +7,13 @@ import { RolesGuard } from "../auth/roles.guard";
 import { UsersService } from "./users.service";
 
 class UpdateAccountDto {
-  @IsOptional() @IsString() @MaxLength(150) name?: string;
+  @IsOptional() @IsString() @MinLength(1) @MaxLength(150) name?: string;
   @IsOptional() @IsEmail() email?: string;
   @IsOptional() @IsString() @MinLength(12) password?: string;
 }
 
 class CreateAccountDto {
-  @IsString() @MaxLength(150) name!: string;
+  @IsString() @MinLength(1) @MaxLength(150) name!: string;
   @IsEmail() email!: string;
   @IsString() @MinLength(12) password!: string;
   @IsEnum(UserRole) role!: UserRole;
