@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 
 @Injectable()
@@ -8,8 +9,11 @@ export class AuditService {
   record(actorId: string | null, action: string, entityType: string, entityId?: string, metadata?: Record<string, unknown>) {
     return this.prisma.auditLog.create({
       data: {
-        actorId, action, entityType, entityId,
-        metadata: metadata as object | undefined,
+        actorId,
+        action,
+        entityType,
+        entityId,
+        metadata: metadata as Prisma.InputJsonValue | undefined,
       },
     });
   }
