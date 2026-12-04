@@ -13,10 +13,56 @@ services:
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$\${MYSQL_ROOT_PASSWORD}"]
       interval: 5s
       timeout: 5s
       retries: 20
 
+  clustering:
+    build:
+      context: ./services/clustering
+    container_name: spk-magang-si-clustering
+    restart: unless-stopped
+    expose:
+      - "8000"
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: spk-magang-si-api
+    restart: unless-stopped
+    environment:
+      PORT: 4000
+      DATABASE_URL: mysql://spk_app:${MYSQL_PASSWORD}@mysql:3306/spk_magang_si
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET in .env}
+      CLUSTERING_URL: http://clustering:8000
+      PRIVATE_UPLOAD_DIR: /app/private-uploads
+      WEB_ORIGIN: http://localhost:3000
+    ports:
+      - "4000:4000"
+    volumes:
+      - private_docs:/app/private-uploads
+    depends_on:
+      mysql:
+        condition: service_healthy
+      clustering:
+        condition: service_started
+    command: ["sh", "-c", "npx prisma migrate deploy --schema prisma/schema.prisma && node dist/main.js"]
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: spk-magang-si-web
+    restart: unless-stopped
+    environment:
+      API_INTERNAL_URL: http://api:4000/api
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
 volumes:
   mysql_data:
+  private_docs:
