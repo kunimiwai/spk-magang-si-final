@@ -39,6 +39,34 @@ export class UsersService {
     });
   }
 
+  async listAccounts(page = 1) {
+    const take = 50;
+    const safePage = Math.max(1, page);
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.user.findMany({
+        select: { id: true, name: true, email: true, role: true, isActive: true, createdAt: true,
+          studentProfile: { select: { nim: true, interest: true, entryYear: true } },
+          dpmProfile: { select: { nidn: true, isActive: true } } },
+        orderBy: [{ role: "asc" }, { name: "asc" }],
+        skip: (safePage - 1) * take, take,
+      }),
+      this.prisma.user.count(),
+    ]);
+    return { items, page: safePage, pageSize: take, total };
+  }
+
+  async deactivateAccount(id: string, actorId: string) {
+    if (id === actorId) throw new BadRequestException("Akun sendiri tidak dapat dinonaktifkan");
+    const user = await this.prisma.user.findUnique({ where: { id } });
+    if (!user) throw new BadRequestException("Akun tidak ditemukan");
+    if (user.role === UserRole.ADMIN) {
+      const activeAdmins = await this.prisma.user.count({ where: { role: UserRole.ADMIN, isActive: true } });
+      if (activeAdmins <= 1) throw new BadRequestException("Admin aktif terakhir tidak dapat dinonaktifkan");
+    }
+    return this.prisma.user.update({ where: { id }, data: { isActive: false },
+      select: { id: true, name: true, email: true, role: true, isActive: true } });
+  }
+
   async listStudents(page = 1) {
     const take = 20;
     const skip = (Math.max(1, page) - 1) * take;
