@@ -30,8 +30,8 @@ export class UsersController {
 
   @Post("users")
   @Roles(UserRole.ADMIN)
-  createAccount(@Body() body: CreateAccountDto) {
-    return this.users.createAccount(body);
+  createAccount(@Req() request: AuthenticatedRequest, @Body() body: CreateAccountDto) {
+    return this.users.createAccount(body, request.user!.sub);
   }
 
   @Delete("users/:id")
