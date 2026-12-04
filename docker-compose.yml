@@ -26,10 +26,24 @@ services:
     expose:
       - "8000"
 
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: migrate
+    container_name: spk-magang-si-migrate
+    restart: "no"
+    environment:
+      DATABASE_URL: mysql://spk_app:${MYSQL_PASSWORD}@mysql:3306/spk_magang_si
+    depends_on:
+      mysql:
+        condition: service_healthy
+
   api:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
+      target: runtime
     container_name: spk-magang-si-api
     restart: unless-stopped
     environment:
@@ -51,7 +65,8 @@ services:
         condition: service_healthy
       clustering:
         condition: service_started
-    command: ["sh", "-c", "npx prisma migrate deploy --schema prisma/schema.prisma && node dist/main.js"]
+      migrate:
+        condition: service_completed_successfully
 
   web:
     build:
