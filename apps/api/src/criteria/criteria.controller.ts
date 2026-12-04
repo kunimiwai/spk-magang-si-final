@@ -1,4 +1,5 @@
-import { Body, Controller, Get, IsOptional, IsString, MaxLength, Post, Req, UseGuards, IsArray, ArrayMinSize, IsNumber, Min, ValidateNested } from "@nestjs/common";
+import { Body, Controller, Get, Post, Req, UseGuards } from "@nestjs/common";
+import { ArrayMinSize, IsArray, IsNumber, IsOptional, IsString, MaxLength, Min, ValidateNested } from "class-validator";
 import { Type } from "class-transformer";
 import { UserRole } from "@prisma/client";
 import { AuthGuard, type AuthenticatedRequest } from "../auth/auth.guard";
