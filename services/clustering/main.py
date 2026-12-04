@@ -114,25 +114,47 @@ def cluster(request: ClusterRequest) -> dict[str, Any]:
     scales = np.std(raw, axis=0)
     scales[scales == 0] = 1.0
     normalized = (raw - means) / scales
-    labels, centers, inertia, iterations = fit_kmeans(normalized, request.clusters)
-    semantic = label_clusters(centers)
+
+    evaluation = []
+    selected_labels: list[int] = []
+    selected_centers: np.ndarray | None = None
+    selected_inertia = 0.0
+    selected_iterations = 0
+    for k in range(1, min(5, len(normalized) - 1) + 1):
+        labels, centers, inertia, iterations = fit_kmeans(normalized, k)
+        score = silhouette(normalized, labels) if k > 1 else 0.0
+        evaluation.append({
+            "clusters": k,
+            "sse": inertia,
+            "silhouette": score,
+            "iterations": iterations,
+        })
+        if k == request.clusters:
+            selected_labels = labels
+            selected_centers = centers
+            selected_inertia = inertia
+            selected_iterations = iterations
+    if selected_centers is None:
+        raise ValueError("Requested cluster count is outside the evaluable range")
+
+    semantic = label_clusters(selected_centers)
     return {
         "status": "ok",
         "algorithm": "KMeans",
         "parameters": {
             "clusters": request.clusters,
-            "seed": request.seed,
             "initialization": "deterministic-farthest-first",
             "scaling": "population-z-score",
             "maxIterations": 100,
         },
-        "inertia": inertia,
-        "silhouette": silhouette(normalized, labels),
-        "iterations": iterations,
+        "inertia": selected_inertia,
+        "silhouette": silhouette(normalized, selected_labels),
+        "iterations": selected_iterations,
+        "evaluation": evaluation,
         "assignments": [
             {"id": identifier, "cluster": int(label), "interest": semantic.get(int(label), "BELUM_DIPETAKAN")}
-            for identifier, label in zip(request.ids, labels, strict=True)
+            for identifier, label in zip(request.ids, selected_labels, strict=True)
         ],
-        "centers": (centers * scales + means).tolist(),
+        "centers": (selected_centers * scales + means).tolist(),
         "clusterLabels": {str(key): value for key, value in semantic.items()},
     }
