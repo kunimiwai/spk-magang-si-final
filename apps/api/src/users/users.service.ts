@@ -17,6 +17,7 @@ export class UsersService {
     name: string; email: string; password: string; role: UserRole;
     nim?: string; interest?: string; entryYear?: number; nidn?: string;
   }, actorId: string) {
+    if (!input.name.trim()) throw new BadRequestException("Nama akun wajib diisi");
     const email = input.email.trim().toLowerCase();
     if (await this.prisma.user.findUnique({ where: { email } })) throw new ConflictException("Email sudah digunakan");
     if (input.role === UserRole.MAHASISWA && input.nim && await this.prisma.studentProfile.findUnique({ where: { nim: input.nim } })) {
@@ -49,6 +50,7 @@ export class UsersService {
   async updateAccount(id: string, input: { name?: string; email?: string; password?: string }, actorId: string) {
     const existing = await this.prisma.user.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException("Akun tidak ditemukan");
+    if (input.name !== undefined && !input.name.trim()) throw new BadRequestException("Nama akun tidak boleh kosong");
     const email = input.email?.trim().toLowerCase();
     if (email && email !== existing.email) {
       const duplicate = await this.prisma.user.findUnique({ where: { email } });
