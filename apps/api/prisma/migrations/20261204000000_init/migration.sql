@@ -79,7 +79,9 @@ CREATE TABLE `weight_versions` (
   `created_by_id` VARCHAR(30) NULL,
   `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   UNIQUE INDEX `weight_versions_version_key`(`version`),
-  PRIMARY KEY (`id`)
+  INDEX `weight_versions_created_by_id_idx`(`created_by_id`),
+  PRIMARY KEY (`id`),
+  CONSTRAINT `weight_versions_created_by_id_fkey` FOREIGN KEY (`created_by_id`) REFERENCES `users`(`id`) ON DELETE SET NULL ON UPDATE CASCADE
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 CREATE TABLE `criterion_weights` (
@@ -121,11 +123,14 @@ CREATE TABLE `cluster_results` (
 CREATE TABLE `recommendation_runs` (
   `id` VARCHAR(30) NOT NULL,
   `student_id` VARCHAR(30) NOT NULL,
-  `weight_version_id` VARCHAR(30) NOT NULL,
+  `weight_version_id` VARCHAR(30) NULL,
   `input_snapshot` JSON NOT NULL,
   `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   INDEX `recommendation_runs_student_id_created_at_idx`(`student_id`,`created_at`),
-  PRIMARY KEY (`id`)
+  INDEX `recommendation_runs_weight_version_id_idx`(`weight_version_id`),
+  PRIMARY KEY (`id`),
+  CONSTRAINT `recommendation_runs_student_id_fkey` FOREIGN KEY (`student_id`) REFERENCES `users`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `recommendation_runs_weight_version_id_fkey` FOREIGN KEY (`weight_version_id`) REFERENCES `weight_versions`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 CREATE TABLE `recommendation_results` (
