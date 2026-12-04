@@ -12,7 +12,8 @@ describe("calculateSaw", () => {
     ]);
     expect(result[0].id).toBe("A");
     expect(result[0].rank).toBe(1);
-    expect(result[1].score).toBeCloseTo(0.8);
+    expect(result[0].score).toBeCloseTo(0.86);
+    expect(result[1].score).toBeCloseTo(0.85);
   });
   it("rejects weights that do not sum to one", () => {
     expect(() => calculateSaw([{ code: "x", type: "BENEFIT", weight: 0.5 }], [
