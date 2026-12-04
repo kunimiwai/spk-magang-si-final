@@ -7,12 +7,18 @@ import { RecommendationsService } from "./recommendations.service";
 
 @Controller("recommendations")
 @UseGuards(AuthGuard, RolesGuard)
-@Roles(UserRole.MAHASISWA)
 export class RecommendationsController {
   constructor(private readonly recommendations: RecommendationsService) {}
 
   @Get("me")
+  @Roles(UserRole.MAHASISWA)
   getMine(@Req() request: AuthenticatedRequest) {
     return this.recommendations.forStudent(request.user!.sub);
+  }
+
+  @Get("all")
+  @Roles(UserRole.ADMIN)
+  getAll() {
+    return this.recommendations.forAllStudents();
   }
 }
