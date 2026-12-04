@@ -21,7 +21,6 @@ export function calculateSaw(criteria: SawCriterion[], alternatives: SawAlternat
     const values = alternatives.map(a => a.values[criterion.code]);
     if (values.some(v => !Number.isFinite(v) || v < 0)) throw new Error(`Nilai ${criterion.code} tidak valid`);
     if (criterion.type === "COST" && values.some(v => v <= 0)) throw new Error(`Nilai cost ${criterion.code} harus lebih dari 0`);
-    if (criterion.type === "BENEFIT" && Math.max(...values) <= 0) throw new Error(`Nilai benefit ${criterion.code} tidak dapat dinormalisasi`);
     ranges.set(criterion.code, { max: Math.max(...values), min: Math.min(...values) });
   }
   const scored = alternatives.map(alternative => {
@@ -31,7 +30,9 @@ export function calculateSaw(criteria: SawCriterion[], alternatives: SawAlternat
     for (const criterion of criteria) {
       const range = ranges.get(criterion.code)!;
       const raw = alternative.values[criterion.code];
-      const norm = criterion.type === "BENEFIT" ? raw / range.max : range.min / raw;
+      const norm = criterion.type === "BENEFIT"
+        ? (range.max === 0 ? 0 : raw / range.max)
+        : range.min / raw;
       normalized[criterion.code] = norm;
       weighted[criterion.code] = norm * criterion.weight;
       score += weighted[criterion.code];
