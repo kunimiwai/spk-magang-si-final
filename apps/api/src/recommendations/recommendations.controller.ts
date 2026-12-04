@@ -1,4 +1,4 @@
-import { Controller, Get, Req, UseGuards } from "@nestjs/common";
+import { Controller, Get, Post, Req, UseGuards } from "@nestjs/common";
 import { UserRole } from "@prisma/client";
 import { AuthGuard, type AuthenticatedRequest } from "../auth/auth.guard";
 import { Roles } from "../auth/roles.decorator";
@@ -16,7 +16,7 @@ export class RecommendationsController {
     return this.recommendations.forStudent(request.user!.sub);
   }
 
-  @Get("all")
+  @Post("run-all")
   @Roles(UserRole.ADMIN)
   getAll() {
     return this.recommendations.forAllStudents();
