@@ -70,3 +70,9 @@ jobs:
           BOOTSTRAP_ADMIN_EMAIL: ci-admin@example.invalid
           BOOTSTRAP_ADMIN_PASSWORD: ci-bootstrap-password-with-at-least-16-characters
         run: docker compose config --quiet
+      - name: Build API container
+        run: docker build -f apps/api/Dockerfile -t spk-magang-si-api:ci .
+      - name: Build web container
+        run: docker build -f apps/web/Dockerfile -t spk-magang-si-web:ci .
+      - name: Build clustering container
+        run: docker build -t spk-magang-si-clustering:ci services/clustering
