@@ -52,7 +52,8 @@ export default function HomePage() {
   const [recommendations, setRecommendations] = useState<AnyRow | null>(null);
   const [cluster, setCluster] = useState<AnyRow | null>(null);
   const [weights, setWeights] = useState<Record<string, number>>({ bidang: .5, nilai: .3, jarak: .2 });
-  const [partner, setPartner] = useState<AnyRow>({ name: "", category: "", address: "", distanceKm: 5, minimumGrade: 70, availability: "PERLU_KONFIRMASI", verification: "BELUM_ADA", scoreDta: 50, scorePsi: 50, scoreSia: 50 });\n  const [editingPartnerId, setEditingPartnerId] = useState<string | null>(null);
+  const [partner, setPartner] = useState<AnyRow>({ name: "", category: "", address: "", distanceKm: 5, minimumGrade: 70, availability: "PERLU_KONFIRMASI", verification: "BELUM_ADA", scoreDta: 50, scorePsi: 50, scoreSia: 50 });
+  const [editingPartnerId, setEditingPartnerId] = useState<string | null>(null);
   const [account, setAccount] = useState<AnyRow>({ name: "", email: "", password: "", role: "MAHASISWA", nim: "", interest: "DTA", entryYear: 2026, nidn: "" });
 
   const loadAdmin = useCallback(async () => {
