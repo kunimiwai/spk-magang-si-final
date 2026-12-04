@@ -5,6 +5,7 @@ import { AuthModule } from "./auth/auth.module";
 import { PartnersModule } from "./partners/partners.module";
 import { UsersModule } from "./users/users.module";
 import { AlgorithmsModule } from "./algorithms/algorithms.module";
+import { ApplicationsModule } from "./applications/applications.module";
 
-@Module({ imports: [PrismaModule, AuthModule, PartnersModule, UsersModule, AlgorithmsModule], controllers: [HealthController] })
+@Module({ imports: [PrismaModule, AuthModule, PartnersModule, UsersModule, AlgorithmsModule, ApplicationsModule], controllers: [HealthController] })
 export class AppModule {}
