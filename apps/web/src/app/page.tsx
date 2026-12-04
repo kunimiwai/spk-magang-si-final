@@ -17,7 +17,7 @@ async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     const data = type.includes("json") ? await response.json() : null;
     throw new Error(data?.message || "Permintaan gagal");
   }
-  if (type.includes("application/pdf")) return response.blob() as T;
+  if (type.includes("application/pdf") || type.startsWith("image/")) return response.blob() as T;
   return response.status === 204 ? undefined as T : response.json();
 }
 const json = (data: unknown): RequestInit => ({ headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
@@ -130,7 +130,7 @@ export default function HomePage() {
       anchor.href = url; anchor.download = "proposal-" + id + ".pdf"; anchor.click(); URL.revokeObjectURL(url);
     } catch (e) { setError(e instanceof Error ? e.message : "Unduh gagal"); }
   };
-  const upload = async (id: string, file?: File) => {
+  const downloadTranscript = async (id: string) => {\n    try { const blob = await api<Blob>("students/" + id + "/transcript"); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "transkrip-" + id; a.click(); URL.revokeObjectURL(url); } catch (e) { setError(e instanceof Error ? e.message : "Unduh transkrip gagal"); }\n  };\n  const uploadTranscript = async (file?: File) => {\n    if (!file) return; const form = new FormData(); form.append("file", file);\n    await act(() => api("students/me/transcript", { method: "POST", body: form }), "Transkrip berhasil diunggah.");\n  };\n  const upload = async (id: string, file?: File) => {
     if (!file) return;
     const form = new FormData(); form.append("file", file);
     await act(() => api("applications/" + id + "/proposal", { method: "POST", body: form }), "Proposal berhasil diunggah.");
@@ -145,7 +145,7 @@ export default function HomePage() {
         <div className="stats">{[["Mahasiswa", students.length], ["Mitra", partners.length], ["Pengajuan", applications.length], ["Menunggu", applications.filter(a => a.status === "MENUNGGU_PEMERIKSAAN").length]].map(x => <div className="stat" key={String(x[0])}><span>{x[0]}</span><b>{x[1]}</b></div>)}</div>
         <Panel title="Pengajuan terbaru"><Table headers={["Mahasiswa", "Mitra", "Status", "DPM"]}>{applications.slice(0, 8).map(a => <tr key={a.id}><td>{a.student?.name}</td><td>{a.partner?.name}</td><td><Status value={a.status}/></td><td>{a.dpm?.name || "—"}</td></tr>)}</Table></Panel>
       </>;
-      if (page === "Data Mahasiswa") return <Panel title="Data mahasiswa"><Table headers={["NIM", "Nama", "Email", "Angkatan", "Peminatan"]}>{students.map(s => <tr key={s.id}><td>{s.nim}</td><td>{s.user.name}</td><td>{s.user.email}</td><td>{s.entryYear}</td><td>{s.interest}</td></tr>)}</Table></Panel>;
+      if (page === "Data Mahasiswa") return <Panel title="Data mahasiswa"><Table headers={["NIM", "Nama", "Email", "Angkatan", "Peminatan"]}>{students.map(s => <tr key={s.id}><td>{s.nim}</td><td>{s.user.name}</td><td>{s.user.email}</td><td>{s.entryYear}</td><td>{s.interest}</td><td><Btn secondary onClick={()=>downloadTranscript(s.id)}>Unduh</Btn></td></tr>)}</Table></Panel>;
       if (page === "Data Tempat Magang") return <>
         <Panel title={editingPartnerId ? "Edit mitra" : "Tambah mitra"}><form className="form-grid" onSubmit={e => { e.preventDefault(); act(() => api(editingPartnerId ? "partners/" + editingPartnerId : "partners", { method: editingPartnerId ? "PATCH" : "POST", ...json({ ...partner, distanceKm: Number(partner.distanceKm), minimumGrade: Number(partner.minimumGrade), scoreDta: Number(partner.scoreDta), scorePsi: Number(partner.scorePsi), scoreSia: Number(partner.scoreSia) }) }), editingPartnerId ? "Mitra berhasil diperbarui." : "Mitra berhasil ditambahkan."); }}>
           {(["name", "category", "address", "distanceKm", "minimumGrade", "scoreDta", "scorePsi", "scoreSia"] as string[]).map(k => <label className="field" key={k}><span>{({name:"Nama mitra",category:"Jenis instansi",address:"Alamat",distanceKm:"Jarak (km)",minimumGrade:"Nilai minimum",scoreDta:"Skor DTA",scorePsi:"Skor PSI",scoreSia:"Skor SIA"} as AnyRow)[k]}</span><input required={k === "name"} type={["distanceKm","minimumGrade","scoreDta","scorePsi","scoreSia"].includes(k) ? "number" : "text"} step="0.01" value={partner[k]} onChange={e => setPartner({ ...partner, [k]: e.target.value })}/></label>)}
@@ -190,7 +190,7 @@ export default function HomePage() {
         <label className="field"><span>Peminatan</span><select value={interest} onChange={e=>{setInterest(e.target.value);setGrades({});}}><option>DTA</option><option>PSI</option><option>SIA</option></select></label>
         <p className="muted full">Konversi nilai: A=4, B=3, C=2, D=1, E=0. Nilai relevan adalah rata-rata bobot nilai dikali 25.</p>
         {(SUBJECTS[interest]||[]).map(subject=><label className="field" key={subject}><span>{subject}</span><select value={grades[subject]===undefined?"":String(grades[subject])} onChange={e=>{const next={...grades};if(e.target.value===""){delete next[subject];}else{next[subject]=Number(e.target.value);}setGrades(next);}}><option value="">Belum diisi</option>{[["A (4,00)",4],["B (3,00)",3],["C (2,00)",2],["D (1,00)",1],["E (0,00)",0]].map(x=><option key={x[1]} value={x[1]}>{x[0]}</option>)}</select></label>)}
-        <div className="full"><button className="btn">Simpan profil dan nilai</button></div>
+        <div className="full"><button className="btn">Simpan profil dan nilai</button><label className="upload">Unggah transkrip (PDF/JPG/PNG)<input type="file" accept="application/pdf,image/jpeg,image/png" onChange={e=>uploadTranscript(e.target.files?.[0])}/></label>{profile?.transcriptPath&&<span className="muted">Transkrip sudah tersimpan.</span>}</div>
       </form></Panel>;
       if (page === "Rekomendasi") return <>
         <Panel title="Rekomendasi tempat magang"><p className="muted">Peminatan {recommendations?.interest||profile?.interest||"—"} · Nilai relevan {recommendations?.relevantGrade??"Belum tersedia"}</p>
