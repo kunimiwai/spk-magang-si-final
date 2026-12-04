@@ -65,6 +65,9 @@ export class ApplicationsService {
     if (status !== ApplicationStatus.PERLU_PERBAIKAN && status !== ApplicationStatus.LENGKAP) {
       throw new BadRequestException("Hasil pemeriksaan hanya dapat berupa PERLU_PERBAIKAN atau LENGKAP");
     }
+    if (status === ApplicationStatus.LENGKAP && !current.proposalPath) {
+      throw new BadRequestException("Proposal wajib diunggah sebelum berkas dinyatakan lengkap");
+    }
     const updated = await this.prisma.application.update({
       where: { id }, data: { status, partnerDecisionNote: note?.trim() || null },
     });
