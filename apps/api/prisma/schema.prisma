@@ -56,7 +56,7 @@ model User {
   assignedCases  Application[] @relation("ApplicationDpm")
   guidanceNotes  GuidanceNote[] @relation("GuidanceAuthor")
   notifications  Notification[]
-  auditEvents    AuditLog[]
+  auditEvents    AuditLog[]\n  createdWeightVersions WeightVersion[] @relation("WeightVersionCreator")\n  recommendationRuns RecommendationRun[] @relation("StudentRecommendations")
 
   @@map("users")
 }
@@ -186,7 +186,7 @@ model ClusterResult {
 model RecommendationRun {
   id              String   @id @default(cuid()) @db.VarChar(30)
   studentId       String   @map("student_id") @db.VarChar(30)
-  weightVersionId String   @map("weight_version_id") @db.VarChar(30)
+  weightVersionId String?  @map("weight_version_id") @db.VarChar(30)
   inputSnapshot   Json
   createdAt       DateTime @default(now()) @map("created_at")
 
