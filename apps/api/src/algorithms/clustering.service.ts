@@ -28,6 +28,7 @@ export class ClusteringService {
       silhouette: number | null;
       assignments: { id: string; cluster: number; interest: string }[];
       parameters: Record<string, unknown>;
+      evaluation: { clusters: number; sse: number; silhouette: number; iterations: number }[];
     };
     try {
       const response = await fetch(baseUrl + "/cluster", {
@@ -57,7 +58,7 @@ export class ClusteringService {
         silhouette: result.silhouette,
         inputVersion,
         status: "SUCCESS",
-        parameters: result.parameters as unknown as Prisma.InputJsonValue,
+        parameters: { ...result.parameters, evaluation: result.evaluation } as unknown as Prisma.InputJsonValue,
       },
     });
     await this.prisma.clusterResult.createMany({
