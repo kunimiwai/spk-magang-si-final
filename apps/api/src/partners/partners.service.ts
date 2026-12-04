@@ -49,6 +49,7 @@ export class PartnersService {
 
   async update(id: string, input: PartnerInput, actorId: string) {
     await this.get(id);
+    if (input.name !== undefined && !input.name.trim()) throw new BadRequestException("Nama mitra tidak boleh kosong");
     const updated = await this.prisma.partner.update({
       where: { id },
       data: {
