@@ -57,7 +57,7 @@ export class ClusteringService {
         silhouette: result.silhouette,
         inputVersion,
         status: "SUCCESS",
-        parameters: result.parameters as Prisma.InputJsonValue,
+        parameters: result.parameters as unknown as Prisma.InputJsonValue,
       },
     });
     await this.prisma.clusterResult.createMany({
