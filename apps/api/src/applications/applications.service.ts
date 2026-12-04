@@ -62,7 +62,7 @@ export class ApplicationsService {
     if (current.status !== ApplicationStatus.MENUNGGU_PEMERIKSAAN && current.status !== ApplicationStatus.PERLU_PERBAIKAN) {
       throw new BadRequestException("Status pengajuan tidak dapat diperiksa pada tahap ini");
     }
-    if (![ApplicationStatus.PERLU_PERBAIKAN, ApplicationStatus.LENGKAP].includes(status)) {
+    if (status !== ApplicationStatus.PERLU_PERBAIKAN && status !== ApplicationStatus.LENGKAP) {
       throw new BadRequestException("Hasil pemeriksaan hanya dapat berupa PERLU_PERBAIKAN atau LENGKAP");
     }
     const updated = await this.prisma.application.update({
