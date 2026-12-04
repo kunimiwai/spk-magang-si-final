@@ -71,7 +71,8 @@ export class RecommendationsService {
         partnerId: result.id,
         score: result.score,
         rank: result.rank,
-        clusterNo: clusterMap.get(result.id)?.number ?? null,\n        clusterLabel: clusterMap.get(result.id)?.label ?? null,
+        clusterNo: clusterMap.get(result.id)?.number ?? null,
+        clusterLabel: clusterMap.get(result.id)?.label ?? null,
         explanation: { normalized: result.normalized, weighted: result.weighted },
       })),
     });
