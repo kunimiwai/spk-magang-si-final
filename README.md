@@ -8,7 +8,7 @@ Implementasi ini merupakan repository baru yang berdiri sendiri. Prototipe HTML 
 
 | Komponen | Teknologi |
 |---|---|
-| Web | Next.js 15, React, TypeScript |
+| Web | Next.js 16, React 19, TypeScript |
 | API | NestJS 11, TypeScript |
 | Database | MySQL 8.4 |
 | ORM/migrasi | Prisma 6 |
