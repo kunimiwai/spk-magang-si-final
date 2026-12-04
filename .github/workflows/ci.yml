@@ -12,6 +12,21 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-root-password
+          MYSQL_DATABASE: spk_magang_si
+          MYSQL_USER: spk_app
+          MYSQL_PASSWORD: ci-app-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci-root-password --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,10 +40,14 @@ jobs:
         run: npm install
       - name: Validate Prisma schema
         env:
-          DATABASE_URL: mysql://spk_app:local-password@127.0.0.1:3307/spk_magang_si
+          DATABASE_URL: mysql://spk_app:ci-app-password@127.0.0.1:3306/spk_magang_si
         run: npx prisma validate --schema apps/api/prisma/schema.prisma
       - name: Generate Prisma Client
         run: npx prisma generate --schema apps/api/prisma/schema.prisma
+      - name: Apply database migrations
+        env:
+          DATABASE_URL: mysql://spk_app:ci-app-password@127.0.0.1:3306/spk_magang_si
+        run: npx prisma migrate deploy --schema apps/api/prisma/schema.prisma
       - name: Test API algorithms
         run: npm test --workspace @spk-magang/api -- --runInBand
       - name: Build API
