@@ -1,0 +1,106 @@
+import { BadRequestException, Injectable } from "@nestjs/common";
+import { PartnerAvailability } from "@prisma/client";
+import { PrismaService } from "../prisma/prisma.service";
+import { calculateSaw, DEFAULT_SAW_CRITERIA, recommendationInputs } from "../algorithms/saw";
+import { calculateRelevantGrade } from "../students/student-subjects";
+
+@Injectable()
+export class RecommendationsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async forStudent(userId: string) {
+    const student = await this.prisma.studentProfile.findUnique({ where: { userId } });
+    if (!student) throw new BadRequestException("Profil mahasiswa belum lengkap");
+    const grades = student.relevantGrades as Record<string, number> | null;
+    const relevantGrade = grades ? calculateRelevantGrade(grades) : null;
+    if (relevantGrade === null) return { relevantGrade: null, items: [], sensitivity: [] };
+
+    const partners = await this.prisma.partner.findMany({
+      where: {
+        isActive: true,
+        availability: { not: PartnerAvailability.TIDAK_TERSEDIA },
+        distanceKm: { gt: 0 },
+        minimumGrade: { gt: 0 },
+      },
+      orderBy: { id: "asc" },
+    });
+    const fieldKey = student.interest === "DTA" ? "scoreDta" : student.interest === "PSI" ? "scorePsi" : "scoreSia";
+    const eligible = partners.filter(partner => partner[fieldKey] !== null);
+    if (!eligible.length) return { relevantGrade, items: [], sensitivity: [] };
+
+    const latestWeights = await this.prisma.weightVersion.findFirst({
+      orderBy: { version: "desc" },
+      include: { weights: { include: { criterion: true } } },
+    });
+    const criteria = latestWeights?.weights.length
+      ? latestWeights.weights.map(weight => ({
+          code: weight.criterion.code.toLowerCase(),
+          type: weight.criterion.type,
+          weight: Number(weight.weight),
+        }))
+      : DEFAULT_SAW_CRITERIA;
+    const alternatives = recommendationInputs(eligible.map(partner => ({
+      id: partner.id,
+      fieldScore: Number(partner[fieldKey]),
+      minimumGrade: Number(partner.minimumGrade),
+      distanceKm: Number(partner.distanceKm),
+    })), relevantGrade);
+    const ranked = calculateSaw(criteria, alternatives);
+
+    const latestCluster = await this.prisma.clusterRun.findFirst({
+      where: { status: "SUCCESS" }, orderBy: { createdAt: "desc" },
+      include: { results: true },
+    });
+    const clusterMap = new Map((latestCluster?.results ?? []).map(result => [result.partnerId, result.clusterNo]));
+    const run = await this.prisma.recommendationRun.create({
+      data: {
+        studentId: userId,
+        weightVersionId: latestWeights?.id ?? "DEFAULT",
+        inputSnapshot: {
+          interest: student.interest,
+          relevantGrade,
+          criteria: criteria.map(c => ({ ...c })),
+          partnerIds: eligible.map(p => p.id),
+          clusterRunId: latestCluster?.id ?? null,
+        },
+      },
+    });
+    await this.prisma.recommendationResult.createMany({
+      data: ranked.map(result => ({
+        runId: run.id,
+        partnerId: result.id,
+        score: result.score,
+        rank: result.rank,
+        clusterNo: clusterMap.get(result.id) ?? null,
+        explanation: { normalized: result.normalized, weighted: result.weighted },
+      })),
+    });
+
+    const partnerMap = new Map(eligible.map(partner => [partner.id, partner]));
+    const items = ranked.map(result => {
+      const partner = partnerMap.get(result.id)!;
+      return {
+        ...result,
+        partner: {
+          id: partner.id, name: partner.name, category: partner.category, address: partner.address,
+          availability: partner.availability, verification: partner.verification,
+          fieldScore: Number(partner[fieldKey]), minimumGrade: Number(partner.minimumGrade),
+          distanceKm: Number(partner.distanceKm),
+        },
+        meetsMinimumGrade: relevantGrade >= Number(partner.minimumGrade),
+        clusterNo: clusterMap.get(result.id) ?? null,
+      };
+    });
+    const sensitivity = criteria.map(criterion => {
+      const scenarios = [1.2, 0.8].map(factor => {
+        const changed = criteria.map(c => ({ ...c, weight: c.code === criterion.code ? c.weight * factor : c.weight }));
+        const sum = changed.reduce((total, c) => total + c.weight, 0);
+        const normalized = changed.map(c => ({ ...c, weight: c.weight / sum }));
+        const result = calculateSaw(normalized, alternatives);
+        return { factor, topPartnerId: result[0]?.id ?? null, matchesBase: result[0]?.id === ranked[0]?.id };
+      });
+      return { criterion: criterion.code, scenarios };
+    });
+    return { runId: run.id, relevantGrade, interest: student.interest, items, sensitivity };
+  }
+}
