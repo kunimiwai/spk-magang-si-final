@@ -1,7 +1,7 @@
 """K-Means implementation aligned with the supplied HTML prototype."""
 from __future__ import annotations
 
-from math import isfinite, sqrt
+from math import isfinite
 from typing import Any
 
 import numpy as np
