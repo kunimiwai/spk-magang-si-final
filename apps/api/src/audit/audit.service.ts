@@ -13,7 +13,7 @@ export class AuditService {
         action,
         entityType,
         entityId,
-        metadata: metadata as Prisma.InputJsonValue | undefined,
+        metadata: metadata as unknown as Prisma.InputJsonValue | undefined,
       },
     });
   }
