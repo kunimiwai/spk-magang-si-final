@@ -17,7 +17,7 @@ export class ApplicationsService {
     const student = await this.prisma.studentProfile.findUnique({ where: { userId: user.sub } });
     if (!student) throw new BadRequestException("Profil mahasiswa belum lengkap");
     const partner = await this.prisma.partner.findUnique({ where: { id: partnerId } });
-    if (!partner || !partner.isActive || partner.availability !== PartnerAvailability.TERSEDIA) {
+    if (!partner || !partner.isActive || partner.availability === PartnerAvailability.TIDAK_TERSEDIA) {
       throw new BadRequestException("Mitra tidak tersedia untuk pengajuan");
     }
     const active = await this.prisma.application.findFirst({
