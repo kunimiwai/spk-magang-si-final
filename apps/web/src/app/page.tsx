@@ -1,55 +1,219 @@
-const metrics = [
-  { label: "Mahasiswa terdaftar", value: "—", detail: "Data aktual dimuat dari API" },
-  { label: "Mitra terdaftar", value: "—", detail: "Status verifikasi perlu diperhatikan" },
-  { label: "Pengajuan diproses", value: "—", detail: "Menunggu pemeriksaan atau keputusan" },
-  { label: "DPM aktif", value: "—", detail: "Berdasarkan akun DPM" },
-];
+"use client";
 
-const modules = [
-  ["Data Mahasiswa", "Kelola profil, NIM, peminatan, dan nilai relevan."],
-  ["Data Tempat Magang", "Kelola profil mitra, skor bidang, jarak, dan status verifikasi."],
-  ["Kriteria dan Bobot", "Atur parameter penilaian untuk perhitungan SAW."],
-  ["Analisis K-Means", "Kelompokkan profil mitra dan tinjau metrik hasil klaster."],
-  ["Analisis SAW", "Hitung skor preferensi dan urutan alternatif."],
-  ["Pengajuan dan DPM", "Periksa proposal, catat keputusan mitra, dan tetapkan pembimbing."],
-];
+import { FormEvent, useCallback, useEffect, useState } from "react";
+
+type User = { id: string; name?: string; email: string; role: "ADMIN" | "MAHASISWA" | "DPM" };
+type AnyRow = Record<string, any>;
+const API = "/api/backend/";
+const SUBJECTS: Record<string, string[]> = {
+  DTA: ["Pemodelan Data", "Artificial Intelijen & Sistem Data", "Bisnis Intelijen", "Machine Learning"],
+  PSI: ["Pemrograman Web Lanjutan", "Pemrograman Mobile", "Testing dan Implementasi", "Sistem Komputasi Awan"],
+  SIA: ["Perencanaan Strategis SI", "Manajemen Layanan Teknologi Informasi", "Manajemen Resiko & Keamanan IT", "Enterprise Resource Planning (ERP)"],
+};
+async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await fetch(API + path, { ...init, cache: "no-store" });
+  const type = response.headers.get("content-type") || "";
+  if (!response.ok) {
+    const data = type.includes("json") ? await response.json() : null;
+    throw new Error(data?.message || "Permintaan gagal");
+  }
+  if (type.includes("application/pdf")) return response.blob() as T;
+  return response.status === 204 ? undefined as T : response.json();
+}
+const json = (data: unknown): RequestInit => ({ headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
+
+function Btn({ children, onClick, disabled, secondary = false }: { children: React.ReactNode; onClick?: () => void; disabled?: boolean; secondary?: boolean }) {
+  return <button type="button" className={secondary ? "btn secondary" : "btn"} onClick={onClick} disabled={disabled}>{children}</button>;
+}
+function Panel({ title, children }: { title: string; children: React.ReactNode }) {
+  return <section className="panel"><h2>{title}</h2>{children}</section>;
+}
+function Status({ value }: { value: string }) { return <span className="status">{value.replaceAll("_", " ")}</span>; }
 
 export default function HomePage() {
-  return (
-    <div className="shell">
-      <aside className="sidebar">
-        <div className="brand">UIN<small>RADEN FATAH<br />PALEMBANG</small></div>
-        <div className="brand-title">SPK Magang SI</div>
-        <div className="brand-subtitle">Rekomendasi Tempat Magang Berdasarkan Peminatan</div>
-        <div className="nav-label">Menu Admin/Prodi</div>
-        {["Dashboard", "Data Mahasiswa", "Data Tempat Magang", "Kriteria dan Bobot", "Analisis K-Means", "Analisis SAW", "Hasil Rekomendasi", "Pengajuan dan DPM", "Kelola Akun", "Basis Data MySQL"].map((item, index) =>
-          <button className={index === 0 ? "nav-item active" : "nav-item"} key={item}>{item}</button>
-        )}
-        <p className="muted" style={{fontSize: 11, marginTop: 28}}>Capstone Project<br />Sistem Informasi UIN Raden Fatah Palembang</p>
-      </aside>
-      <main className="main">
-        <header className="topbar"><strong>Dashboard</strong><small>Fondasi antarmuka · Data belum terhubung</small></header>
-        <section className="banner">
-          <h1>Dashboard SPK Magang SI</h1>
-          <p>Sistem Pendukung Keputusan Rekomendasi Tempat Magang untuk Mahasiswa Sistem Informasi.</p>
-        </section>
-        <div className="content">
-          <div className="stat-grid">
-            {metrics.map((metric) => <section className="stat" key={metric.label}><span>{metric.label}</span><strong>{metric.value}</strong><small className="muted">{metric.detail}</small></section>)}
-          </div>
-          <section className="panel" style={{marginTop: 16}}>
-            <h2>Modul Sistem</h2>
-            <div className="stat-grid">
-              {modules.map(([title, description]) => <article className="stat" key={title}><strong style={{fontSize: 16}}>{title}</strong><p className="muted" style={{fontSize: 13, marginBottom: 0}}>{description}</p></article>)}
-            </div>
-          </section>
-          <section className="panel">
-            <h2>Status Implementasi</h2>
-            <p className="muted">Ini adalah kerangka awal antarmuka, bukan aplikasi operasional. Login, data persisten, API, K-Means, SAW, dokumen, dan notifikasi belum diimplementasikan pada tahap ini.</p>
-            <span className="pill">Baseline UI</span>
-          </section>
-        </div>
-      </main>
-    </div>
-  );
+  const [user, setUser] = useState<User | null>(null);
+  const [boot, setBoot] = useState(true);
+  const [page, setPage] = useState("Dashboard");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [students, setStudents] = useState<AnyRow[]>([]);
+  const [partners, setPartners] = useState<AnyRow[]>([]);
+  const [applications, setApplications] = useState<AnyRow[]>([]);
+  const [accounts, setAccounts] = useState<AnyRow[]>([]);
+  const [criteria, setCriteria] = useState<AnyRow | null>(null);
+  const [profile, setProfile] = useState<AnyRow | null>(null);
+  const [grades, setGrades] = useState<Record<string, number>>({});
+  const [interest, setInterest] = useState("DTA");
+  const [recommendations, setRecommendations] = useState<AnyRow | null>(null);
+  const [cluster, setCluster] = useState<AnyRow | null>(null);
+  const [weights, setWeights] = useState<Record<string, number>>({ bidang: .5, nilai: .3, jarak: .2 });
+  const [partner, setPartner] = useState<AnyRow>({ name: "", category: "", address: "", distanceKm: 5, minimumGrade: 70, availability: "PERLU_KONFIRMASI", verification: "BELUM_ADA", scoreDta: 50, scorePsi: 50, scoreSia: 50 });
+  const [account, setAccount] = useState<AnyRow>({ name: "", email: "", password: "", role: "MAHASISWA", nim: "", interest: "DTA", entryYear: 2026, nidn: "" });
+
+  const loadAdmin = useCallback(async () => {
+    const values = await Promise.all([
+      api<any>("students"), api<any>("partners"), api<any>("applications"), api<any>("users"), api<any>("criteria"),
+    ]);
+    setStudents(values[0].items || []);
+    setPartners(values[1].items || []);
+    setApplications(values[2] || []);
+    setAccounts(values[3].items || []);
+    setCriteria(values[4]);
+    if (values[4]?.weightVersion?.weights) {
+      setWeights(Object.fromEntries(values[4].weightVersion.weights.map((w: AnyRow) => [w.code, Number(w.weight)])));
+    }
+  }, []);
+  const loadStudent = useCallback(async () => {
+    const values = await Promise.all([api<any>("students/me"), api<any>("recommendations/me"), api<any>("applications")]);
+    setProfile(values[0]); setInterest(values[0].interest); setGrades(values[0].relevantGrades || {});
+    setRecommendations(values[1]); setApplications(values[2] || []);
+  }, []);
+  const loadDpm = useCallback(async () => setApplications(await api<any>("applications")), []);
+
+  useEffect(() => {
+    let live = true;
+    api<any>("auth/me").then(async principal => {
+      if (!live) return;
+      const next = { ...principal, name: principal.email.split("@")[0] } as User;
+      setUser(next);
+      setPage(next.role === "ADMIN" ? "Dashboard" : next.role === "MAHASISWA" ? "Rekomendasi" : "Mahasiswa Bimbingan");
+    }).catch(() => {}).finally(() => { if (live) setBoot(false); });
+    return () => { live = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    const loader = user.role === "ADMIN" ? loadAdmin : user.role === "MAHASISWA" ? loadStudent : loadDpm;
+    loader().catch(e => setError(e.message));
+  }, [user, page, loadAdmin, loadStudent, loadDpm]);
+
+  const act = async (fn: () => Promise<any>, success: string) => {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await fn(); setNotice(success);
+      if (user?.role === "ADMIN") await loadAdmin();
+      if (user?.role === "MAHASISWA") await loadStudent();
+      if (user?.role === "DPM") await loadDpm();
+    } catch (e) { setError(e instanceof Error ? e.message : "Operasi gagal"); }
+    finally { setBusy(false); }
+  };
+
+  const login = async (event: FormEvent) => {
+    event.preventDefault(); setBusy(true); setError("");
+    try {
+      const result = await api<any>("auth/login", { method: "POST", ...json({ email, password }) });
+      setUser(result.user); setPage(result.user.role === "ADMIN" ? "Dashboard" : result.user.role === "MAHASISWA" ? "Rekomendasi" : "Mahasiswa Bimbingan");
+    } catch (e) { setError(e instanceof Error ? e.message : "Login gagal"); }
+    finally { setBusy(false); }
+  };
+  const logout = async () => {
+    await fetch("/api/logout", { method: "POST" }); setUser(null); setPage("Dashboard"); setNotice("Anda telah keluar.");
+  };
+  const download = async (id: string) => {
+    try {
+      const blob = await api<Blob>("applications/" + id + "/proposal");
+      const url = URL.createObjectURL(blob); const anchor = document.createElement("a");
+      anchor.href = url; anchor.download = "proposal-" + id + ".pdf"; anchor.click(); URL.revokeObjectURL(url);
+    } catch (e) { setError(e instanceof Error ? e.message : "Unduh gagal"); }
+  };
+  const upload = async (id: string, file?: File) => {
+    if (!file) return;
+    const form = new FormData(); form.append("file", file);
+    await act(() => api("applications/" + id + "/proposal", { method: "POST", body: form }), "Proposal berhasil diunggah.");
+  };
+
+  const adminNav = ["Dashboard", "Data Mahasiswa", "Data Tempat Magang", "Kriteria dan Bobot", "Analisis K-Means", "Hasil Rekomendasi", "Pengajuan dan DPM", "Kelola Akun", "Basis Data MySQL"];
+  const nav = user?.role === "ADMIN" ? adminNav : user?.role === "MAHASISWA" ? ["Profil dan Nilai", "Rekomendasi", "Pengajuan Saya", "Catatan DPM"] : ["Mahasiswa Bimbingan"];
+
+  const content = () => {
+    if (user?.role === "ADMIN") {
+      if (page === "Dashboard") return <>
+        <div className="stats">{[["Mahasiswa", students.length], ["Mitra", partners.length], ["Pengajuan", applications.length], ["Menunggu", applications.filter(a => a.status === "MENUNGGU_PEMERIKSAAN").length]].map(x => <div className="stat" key={String(x[0])}><span>{x[0]}</span><b>{x[1]}</b></div>)}</div>
+        <Panel title="Pengajuan terbaru"><Table headers={["Mahasiswa", "Mitra", "Status", "DPM"]}>{applications.slice(0, 8).map(a => <tr key={a.id}><td>{a.student?.name}</td><td>{a.partner?.name}</td><td><Status value={a.status}/></td><td>{a.dpm?.name || "—"}</td></tr>)}</Table></Panel>
+      </>;
+      if (page === "Data Mahasiswa") return <Panel title="Data mahasiswa"><Table headers={["NIM", "Nama", "Email", "Angkatan", "Peminatan"]}>{students.map(s => <tr key={s.id}><td>{s.nim}</td><td>{s.user.name}</td><td>{s.user.email}</td><td>{s.entryYear}</td><td>{s.interest}</td></tr>)}</Table></Panel>;
+      if (page === "Data Tempat Magang") return <>
+        <Panel title="Tambah mitra"><form className="form-grid" onSubmit={e => { e.preventDefault(); act(() => api("partners", { method: "POST", ...json({ ...partner, distanceKm: Number(partner.distanceKm), minimumGrade: Number(partner.minimumGrade), scoreDta: Number(partner.scoreDta), scorePsi: Number(partner.scorePsi), scoreSia: Number(partner.scoreSia) }) }), "Mitra berhasil ditambahkan."); }}>
+          {(["name", "category", "address", "distanceKm", "minimumGrade", "scoreDta", "scorePsi", "scoreSia"] as string[]).map(k => <label className="field" key={k}><span>{({name:"Nama mitra",category:"Jenis instansi",address:"Alamat",distanceKm:"Jarak (km)",minimumGrade:"Nilai minimum",scoreDta:"Skor DTA",scorePsi:"Skor PSI",scoreSia:"Skor SIA"} as AnyRow)[k]}</span><input required={k === "name"} type={["distanceKm","minimumGrade","scoreDta","scorePsi","scoreSia"].includes(k) ? "number" : "text"} step="0.01" value={partner[k]} onChange={e => setPartner({ ...partner, [k]: e.target.value })}/></label>)}
+          <label className="field"><span>Status lowongan</span><select value={partner.availability} onChange={e=>setPartner({...partner,availability:e.target.value})}><option value="PERLU_KONFIRMASI">Perlu konfirmasi</option><option value="TERSEDIA">Tersedia</option><option value="TIDAK_TERSEDIA">Belum tersedia</option></select></label>
+          <label className="field"><span>Verifikasi data</span><select value={partner.verification} onChange={e=>setPartner({...partner,verification:e.target.value})}><option value="RESMI">Resmi</option><option value="SEKUNDER">Sekunder</option><option value="BELUM_ADA">Belum ada</option></select></label>
+          <div className="full"><button className="btn" disabled={busy}>Simpan mitra</button></div>
+        </form></Panel>
+        <Panel title="Daftar mitra"><Table headers={["Mitra","Jenis","DTA","PSI","SIA","Jarak","Status","Aksi"]}>{partners.map(p=><tr key={p.id}><td>{p.name}</td><td>{p.category}</td><td>{p.scoreDta}</td><td>{p.scorePsi}</td><td>{p.scoreSia}</td><td>{p.distanceKm}</td><td><Status value={p.availability}/></td><td><Btn secondary onClick={()=>act(()=>api("partners/"+p.id,{method:"DELETE"}),"Mitra dinonaktifkan.")}>Arsipkan</Btn></td></tr>)}</Table></Panel>
+      </>;
+      if (page === "Kriteria dan Bobot") return <>
+        <Panel title="Kriteria SAW"><Table headers={["Kode","Kriteria","Jenis"]}>{criteria?.criteria?.map((c:AnyRow)=><tr key={c.id}><td>{c.code}</td><td>{c.name}</td><td>{c.type}</td></tr>)}</Table></Panel>
+        <Panel title={"Bobot aktif · Versi " + (criteria?.weightVersion?.version ?? "belum ada")}><form className="form-grid" onSubmit={e=>{e.preventDefault();act(()=>api("criteria/weight-versions",{method:"POST",...json({description:"Pembaruan bobot Admin/Prodi",weights:Object.entries(weights).map(([code,weight])=>({code,weight:Number(weight)}))})}),"Versi bobot baru tersimpan.");}}>
+          {["bidang","nilai","jarak"].map(k=><label className="field" key={k}><span>Bobot {k}</span><input type="number" min="0" max="1" step="0.01" value={weights[k]??0} onChange={e=>setWeights({...weights,[k]:Number(e.target.value)})}/></label>)}
+          <p className="muted full">Bobot awal prototipe: bidang 0,50; nilai 0,30; jarak 0,20. Total bobot wajib 1.</p><div className="full"><button className="btn">Simpan bobot versi baru</button></div>
+        </form></Panel>
+      </>;
+      if (page === "Analisis K-Means") return <Panel title="Pengelompokan mitra"><p>Skor bidang DTA, PSI, dan SIA distandardisasi dengan z-score. Jumlah klaster awal 3. Jalankan ulang setelah perubahan data mitra.</p><Btn disabled={busy} onClick={()=>act(async()=>{const result=await api<any>("analysis/kmeans/run",{method:"POST",...json({clusters:3,seed:42})});setCluster(result);return result;},"K-Means selesai.")}>Jalankan K-Means</Btn>{cluster&&<pre className="result">{JSON.stringify(cluster,null,2)}</pre>}</Panel>;
+      if (page === "Hasil Rekomendasi") return <Panel title="Rekomendasi mahasiswa"><p>Perankingan SAW dihitung berdasarkan profil setiap mahasiswa saat halaman rekomendasi dibuka. Hasil setiap run disimpan bersama versi bobot dan snapshot input.</p><Table headers={["Mahasiswa","NIM","Peminatan","Angkatan"]}>{students.map(s=><tr key={s.id}><td>{s.user.name}</td><td>{s.nim}</td><td>{s.interest}</td><td>{s.entryYear}</td></tr>)}</Table></Panel>;
+      if (page === "Pengajuan dan DPM") return <Panel title="Pengajuan mahasiswa"><Table headers={["Mahasiswa","Mitra","Status","Proposal","Tindakan"]}>{applications.map(a=><tr key={a.id}><td>{a.student?.name}</td><td>{a.partner?.name}</td><td><Status value={a.status}/></td><td>{a.proposalPath?<Btn secondary onClick={()=>download(a.id)}>Unduh</Btn>:"Belum ada"}</td><td className="actions">
+        {["MENUNGGU_PEMERIKSAAN","PERLU_PERBAIKAN"].includes(a.status)&&<><Btn secondary onClick={()=>act(()=>api("applications/"+a.id+"/review",{method:"POST",...json({status:"PERLU_PERBAIKAN",note:"Mohon perbaiki dokumen."})}),"Pengajuan dikembalikan.")}>Kembalikan</Btn><Btn onClick={()=>act(()=>api("applications/"+a.id+"/review",{method:"POST",...json({status:"LENGKAP"})}),"Berkas dinyatakan lengkap.")}>Lengkap</Btn></>}
+        {a.status==="LENGKAP"&&<Btn onClick={()=>act(()=>api("applications/"+a.id+"/forward",{method:"POST"}),"Pengajuan diteruskan.")}>Teruskan</Btn>}
+        {a.status==="DITERUSKAN"&&<><Btn onClick={()=>act(()=>api("applications/"+a.id+"/partner-decision",{method:"POST",...json({decision:"DITERIMA"})}),"Penerimaan dicatat.")}>Diterima</Btn><Btn secondary onClick={()=>act(()=>api("applications/"+a.id+"/partner-decision",{method:"POST",...json({decision:"DITOLAK"})}),"Penolakan dicatat.")}>Ditolak</Btn></>}
+        {a.status==="DITERIMA"&&!a.dpm&&<DpmAssign accounts={accounts} onAssign={id=>act(()=>api("applications/"+a.id+"/assign-dpm",{method:"POST",...json({dpmUserId:id})}),"DPM ditetapkan.")}/>}
+      </td></tr>)}</Table><p className="muted">Mitra tidak memiliki akun. Admin/Prodi meneruskan proposal melalui email atau surat, lalu mencatat keputusan yang diterima.</p></Panel>;
+      if (page === "Kelola Akun") return <>
+        <Panel title="Buat akun"><form className="form-grid" onSubmit={e=>{e.preventDefault();act(()=>api("users",{method:"POST",...json(account)}),"Akun berhasil dibuat.");}}>
+          <label className="field"><span>Nama</span><input required value={account.name} onChange={e=>setAccount({...account,name:e.target.value})}/></label>
+          <label className="field"><span>Email</span><input required type="email" value={account.email} onChange={e=>setAccount({...account,email:e.target.value})}/></label>
+          <label className="field"><span>Kata sandi (min. 12)</span><input required minLength={12} type="password" value={account.password} onChange={e=>setAccount({...account,password:e.target.value})}/></label>
+          <label className="field"><span>Peran</span><select value={account.role} onChange={e=>setAccount({...account,role:e.target.value})}><option value="MAHASISWA">Mahasiswa</option><option value="DPM">DPM</option><option value="ADMIN">Admin/Prodi</option></select></label>
+          {account.role==="MAHASISWA"&&<><label className="field"><span>NIM</span><input required value={account.nim} onChange={e=>setAccount({...account,nim:e.target.value})}/></label><label className="field"><span>Peminatan</span><select value={account.interest} onChange={e=>setAccount({...account,interest:e.target.value})}><option>DTA</option><option>PSI</option><option>SIA</option></select></label><label className="field"><span>Angkatan</span><input required type="number" value={account.entryYear} onChange={e=>setAccount({...account,entryYear:Number(e.target.value)})}/></label></>}
+          {account.role==="DPM"&&<label className="field"><span>NIDN</span><input required value={account.nidn} onChange={e=>setAccount({...account,nidn:e.target.value})}/></label>}
+          <div className="full"><button className="btn">Buat akun</button></div>
+        </form></Panel>
+        <Panel title="Daftar akun"><Table headers={["Nama","Email","Peran","Status","Aksi"]}>{accounts.map(a=><tr key={a.id}><td>{a.name}</td><td>{a.email}</td><td>{a.role}</td><td>{a.isActive?"Aktif":"Nonaktif"}</td><td>{a.isActive&&<Btn secondary onClick={()=>act(()=>api("users/"+a.id,{method:"DELETE"}),"Akun dinonaktifkan.")}>Nonaktifkan</Btn>}</td></tr>)}</Table></Panel>
+      </>;
+      if (page === "Basis Data MySQL") return <Panel title="Struktur basis data"><p>MySQL 8.4 dengan Prisma. Entitas: users, student_profiles, dpm_profiles, partners, criteria, weight_versions, criterion_weights, cluster_runs, cluster_results, recommendation_runs, recommendation_results, applications, guidance_notes, notifications, dan audit_logs.</p><p className="muted">Skema berada pada apps/api/prisma/schema.prisma. Data contoh HTML tidak dimasukkan sebagai data operasional.</p></Panel>;
+    }
+
+    if (user?.role === "MAHASISWA") {
+      if (page === "Profil dan Nilai") return <Panel title="Profil peminatan dan nilai"><form className="form-grid" onSubmit={e=>{e.preventDefault();act(()=>api("students/me",{method:"PUT",...json({interest,relevantGrades:grades})}),"Profil dan nilai tersimpan.");}}>
+        <label className="field"><span>Peminatan</span><select value={interest} onChange={e=>{setInterest(e.target.value);setGrades({});}}><option>DTA</option><option>PSI</option><option>SIA</option></select></label>
+        <p className="muted full">Konversi nilai: A=4, B=3, C=2, D=1, E=0. Nilai relevan adalah rata-rata bobot nilai dikali 25.</p>
+        {(SUBJECTS[interest]||[]).map(subject=><label className="field" key={subject}><span>{subject}</span><select value={grades[subject]===undefined?"":String(grades[subject])} onChange={e=>setGrades({...grades,[subject]:Number(e.target.value)})}><option value="">Belum diisi</option>{[["A (4,00)",4],["B (3,00)",3],["C (2,00)",2],["D (1,00)",1],["E (0,00)",0]].map(x=><option key={x[1]} value={x[1]}>{x[0]}</option>)}</select></label>)}
+        <div className="full"><button className="btn">Simpan profil dan nilai</button></div>
+      </form></Panel>;
+      if (page === "Rekomendasi") return <>
+        <Panel title="Rekomendasi tempat magang"><p className="muted">Peminatan {recommendations?.interest||profile?.interest||"—"} · Nilai relevan {recommendations?.relevantGrade??"Belum tersedia"}</p>
+          {recommendations?.items?.length ? <div className="recommend-grid">{recommendations.items.slice(0,3).map((r:AnyRow)=><article className="recommend-card" key={r.id}><span className="rank">Peringkat {r.rank}</span><h3>{r.partner.name}</h3><b>Skor {Number(r.score).toFixed(3)}</b><p>{r.partner.category} · {r.partner.distanceKm} km</p><p>Nilai minimum {r.partner.minimumGrade} · {r.meetsMinimumGrade?"Memenuhi":"Belum memenuhi"}</p><Status value={r.partner.availability}/>{r.partner.verification!=="RESMI"&&<p className="warning">Data mitra perlu dikonfirmasi Admin/Prodi.</p>}<Btn disabled={busy||applications.some(a=>["MENUNGGU_PEMERIKSAAN","PERLU_PERBAIKAN","LENGKAP","DITERUSKAN","DITERIMA"].includes(a.status))} onClick={()=>act(()=>api("applications",{method:"POST",...json({partnerId:r.partner.id})}),"Pengajuan berhasil dibuat.")}>Ajukan</Btn></article>)}</div> : <p>Lengkapi nilai mata kuliah peminatan terlebih dahulu untuk melihat rekomendasi.</p>}
+        </Panel>
+        <Panel title="Uji sensitivitas bobot"><Table headers={["Kriteria","Skenario","Peringkat 1 sama dengan dasar"]}>{(recommendations?.sensitivity||[]).flatMap((s:AnyRow)=>s.scenarios.map((x:AnyRow)=><tr key={s.criterion+x.factor}><td>{s.criterion}</td><td>{x.factor>1?"+20%":"-20%"}</td><td>{x.matchesBase?"Ya":"Tidak"}</td></tr>))}</Table></Panel>
+      </>;
+      if (page === "Pengajuan Saya") return <Panel title="Riwayat pengajuan"><Table headers={["Mitra","Status","Proposal","Aksi"]}>{applications.map(a=><tr key={a.id}><td>{a.partner?.name}</td><td><Status value={a.status}/></td><td>{a.proposalPath?"Sudah diunggah":"Belum diunggah"}</td><td>{["MENUNGGU_PEMERIKSAAN","PERLU_PERBAIKAN"].includes(a.status)&&<label className="upload">Unggah PDF<input type="file" accept="application/pdf" onChange={e=>upload(a.id,e.target.files?.[0])}/></label>}{a.proposalPath&&<Btn secondary onClick={()=>download(a.id)}>Unduh</Btn>}</td></tr>)}</Table><p className="muted">Pengajuan aktif diproses satu per satu. Jika ditolak, mahasiswa dapat mengajukan ke mitra lain.</p></Panel>;
+      if (page === "Catatan DPM") return <Panel title="Catatan bimbingan">{applications.flatMap(a=>(a.notes||[]).map((n:AnyRow)=><article className="note-card" key={n.id}><b>{a.partner.name}</b><p>{n.note}</p><small>{n.createdAt}</small></article>))}</Panel>;
+    }
+    if (user?.role === "DPM") return <Panel title="Mahasiswa bimbingan"><Table headers={["Mahasiswa","Mitra","Status","Catatan","Tambah catatan"]}>{applications.map(a=><tr key={a.id}><td>{a.student?.name}</td><td>{a.partner?.name}</td><td><Status value={a.status}/></td><td>{(a.notes||[]).map((n:AnyRow)=><p key={n.id}>{n.note}</p>)}</td><td><GuidanceInput disabled={a.status!=="DITERIMA"} onSubmit={note=>act(()=>api("applications/"+a.id+"/guidance-notes",{method:"POST",...json({note})}),"Catatan bimbingan tersimpan.")}/></td></tr>)}</Table></Panel>;
+    return null;
+  };
+
+  if (boot) return <main className="loading">Memuat sistem…</main>;
+  if (!user) return <main className="landing">
+    <nav className="landing-nav"><b>🎓 SPK Magang SI</b><span>UIN RADEN FATAH PALEMBANG</span></nav>
+    <section className="hero"><div className="hero-inner"><p>PROGRAM STUDI SISTEM INFORMASI · UIN RADEN FATAH PALEMBANG</p><h1>Temukan tempat magang yang paling sesuai dengan peminatanmu</h1><p>Sistem pendukung keputusan yang membandingkan mitra berdasarkan kesesuaian bidang, nilai mata kuliah peminatan, dan jarak.</p><div className="hero-features"><span>K-Means · Pengelompokan mitra</span><span>SAW · Perankingan alternatif</span><span>Alur pengajuan dan bimbingan</span></div></div></section>
+    <section className="landing-content"><div><h2>Bagaimana rekomendasi disusun</h2><div className="landing-grid"><article><b>Pengelompokan K-Means</b><p>Profil mitra dikelompokkan berdasarkan kemiripan skor bidang DTA, PSI, dan SIA.</p></article><article><b>Perankingan SAW</b><p>Mitra dibandingkan berdasarkan kesesuaian bidang, kecocokan nilai, dan jarak.</p></article><article><b>Keputusan tetap di mitra</b><p>Sistem memberi rekomendasi. Penerimaan magang tetap ditentukan oleh mitra.</p></article></div><h2>Alur penggunaan</h2><ol><li>Admin/Prodi membuat akun dan mengelola data mitra.</li><li>Mahasiswa mengisi nilai mata kuliah peminatan.</li><li>Sistem menghitung rekomendasi.</li><li>Mahasiswa memilih mitra dan mengunggah proposal.</li><li>Admin/Prodi memeriksa dan meneruskan berkas ke mitra.</li><li>Setelah diterima, mahasiswa ditetapkan kepada DPM.</li></ol></div>
+    <form className="login-card" onSubmit={login}><h2>Masuk ke Sistem</h2><p>Gunakan akun yang diberikan Admin/Prodi.</p>{error&&<p className="error">{error}</p>}{notice&&<p className="success">{notice}</p>}<label className="field"><span>Email</span><input required type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)}/></label><label className="field"><span>Kata sandi</span><input required type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="btn login-btn" disabled={busy}>{busy?"Memproses…":"Masuk"}</button></form></section>
+    <footer>Capstone Project Sistem Informasi · UIN Raden Fatah Palembang · Tahun Ajaran 2026/2027</footer>
+  </main>;
+
+  return <div className="app-shell"><aside className="sidebar"><div className="logo">UIN<small>RADEN FATAH<br/>PALEMBANG</small></div><h2>SPK Magang SI</h2><p>Rekomendasi Tempat Magang Berdasarkan Peminatan</p><div className="nav-label">{user.role==="ADMIN"?"Menu Admin/Prodi":user.role==="MAHASISWA"?"Menu Mahasiswa":"Menu DPM"}</div>{nav.map(item=><button key={item} className={page===item?"nav active":"nav"} onClick={()=>setPage(item)}>{item}</button>)}<div className="sidebar-foot">Capstone Project<br/>Sistem Informasi UIN Raden Fatah Palembang</div></aside><main className="main"><header className="topbar"><div><b>{page}</b><small>Sistem Pendukung Keputusan Rekomendasi Tempat Magang</small></div><div className="user-menu"><span>{user.name||user.email}</span><Btn secondary onClick={logout}>Keluar</Btn></div></header><section className="page-banner"><h1>{page}</h1><p>Sistem Informasi · UIN Raden Fatah Palembang</p></section><section className="content">{error&&<div className="alert error">{error}</div>}{notice&&<div className="alert success">{notice}</div>}{content()}</section></main></div>;
+}
+
+function Table({ headers, children }: { headers: string[]; children: React.ReactNode }) {
+  return <div className="table-wrap"><table><thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div>;
+}
+function DpmAssign({ accounts, onAssign }: { accounts: AnyRow[]; onAssign: (id: string)=>void }) {
+  const [value,setValue]=useState("");
+  return <span className="assign"><select value={value} onChange={e=>setValue(e.target.value)}><option value="">Pilih DPM</option>{accounts.filter(a=>a.role==="DPM"&&a.isActive).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select><button className="btn small" disabled={!value} onClick={()=>onAssign(value)}>Tetapkan</button></span>;
+}
+function GuidanceInput({ disabled, onSubmit }: { disabled: boolean; onSubmit: (note: string)=>void }) {
+  const [value,setValue]=useState("");
+  return <span className="assign"><input value={value} disabled={disabled} placeholder="Catatan bimbingan" onChange={e=>setValue(e.target.value)}/><button className="btn small" disabled={disabled||value.trim().length<3} onClick={()=>{onSubmit(value.trim());setValue("");}}>Simpan</button></span>;
 }
