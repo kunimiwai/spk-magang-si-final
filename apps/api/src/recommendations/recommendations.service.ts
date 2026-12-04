@@ -51,7 +51,7 @@ export class RecommendationsService {
       where: { status: "SUCCESS" }, orderBy: { createdAt: "desc" },
       include: { results: true },
     });
-    const clusterMap = new Map((latestCluster?.results ?? []).map(result => [result.partnerId, result.clusterNo]));
+    const clusterMap = new Map((latestCluster?.results ?? []).map(result => [result.partnerId, { number: result.clusterNo, label: result.clusterLabel }]));
     const run = await this.prisma.recommendationRun.create({
       data: {
         studentId: userId,
@@ -71,7 +71,7 @@ export class RecommendationsService {
         partnerId: result.id,
         score: result.score,
         rank: result.rank,
-        clusterNo: clusterMap.get(result.id) ?? null,
+        clusterNo: clusterMap.get(result.id)?.number ?? null,\n        clusterLabel: clusterMap.get(result.id)?.label ?? null,
         explanation: { normalized: result.normalized, weighted: result.weighted },
       })),
     });
