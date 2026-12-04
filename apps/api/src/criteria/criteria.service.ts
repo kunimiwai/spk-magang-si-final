@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
-import { CriterionType } from "@prisma/client";
-import { PrismaService } from "../prisma/prisma.service";\nimport { AuditService } from "../audit/audit.service";
+import { PrismaService } from "../prisma/prisma.service";
+import { AuditService } from "../audit/audit.service";
 
 @Injectable()
 export class CriteriaService {
@@ -51,5 +51,7 @@ export class CriteriaService {
       },
       include: { weights: { include: { criterion: true } } },
     });
+    await this.audit.record(actorId, "WEIGHT_VERSION_CREATED", "weight_version", created.id, { version: created.version });
+    return created;
   }
 }
