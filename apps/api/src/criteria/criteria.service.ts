@@ -1,0 +1,55 @@
+import { BadRequestException, Injectable } from "@nestjs/common";
+import { CriterionType } from "@prisma/client";
+import { PrismaService } from "../prisma/prisma.service";
+
+@Injectable()
+export class CriteriaService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async list() {
+    const [criteria, active] = await Promise.all([
+      this.prisma.criterion.findMany({ where: { isActive: true }, orderBy: { code: "asc" } }),
+      this.prisma.weightVersion.findFirst({
+        orderBy: { version: "desc" },
+        include: { weights: { include: { criterion: true } } },
+      }),
+    ]);
+    return {
+      criteria,
+      weightVersion: active ? {
+        id: active.id, version: active.version, description: active.description,
+        weights: active.weights.map(w => ({ code: w.criterion.code, weight: Number(w.weight), type: w.criterion.type })),
+      } : null,
+    };
+  }
+
+  async createWeightVersion(input: { description?: string; weights: { code: string; weight: number }[] }, actorId: string) {
+    if (new Set(input.weights.map(w => w.code)).size !== input.weights.length) {
+      throw new BadRequestException("Kode kriteria tidak boleh duplikat");
+    }
+    if (input.weights.some(w => !Number.isFinite(w.weight) || w.weight < 0)) {
+      throw new BadRequestException("Bobot harus bernilai non-negatif");
+    }
+    const total = input.weights.reduce((sum, w) => sum + w.weight, 0);
+    if (Math.abs(total - 1) > 1e-6) throw new BadRequestException("Total bobot harus sama dengan 1");
+    const criteria = await this.prisma.criterion.findMany({
+      where: { code: { in: input.weights.map(w => w.code) }, isActive: true },
+    });
+    if (criteria.length !== input.weights.length) throw new BadRequestException("Seluruh kriteria harus terdaftar dan aktif");
+    const latest = await this.prisma.weightVersion.findFirst({ orderBy: { version: "desc" } });
+    return this.prisma.weightVersion.create({
+      data: {
+        version: (latest?.version ?? 0) + 1,
+        description: input.description?.trim() || "Pembaruan bobot",
+        createdById: actorId,
+        weights: {
+          create: input.weights.map(weight => ({
+            criterionId: criteria.find(c => c.code === weight.code)!.id,
+            weight: weight.weight,
+          })),
+        },
+      },
+      include: { weights: { include: { criterion: true } } },
+    });
+  }
+}
