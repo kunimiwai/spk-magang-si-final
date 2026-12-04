@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
-import { PrismaService } from "../prisma/prisma.service";
+import { PrismaService } from "../prisma/prisma.service";\nimport { AuditService } from "../audit/audit.service";
 
 type PartnerInput = {
   name?: string; category?: string; address?: string; distanceKm?: number;
@@ -10,7 +10,7 @@ type PartnerInput = {
 
 @Injectable()
 export class PartnersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
 
   async list(page = 1) {
     const take = 50;
@@ -28,7 +28,7 @@ export class PartnersService {
     return partner;
   }
 
-  async create(input: PartnerInput) {
+  async create(input: PartnerInput, actorId: string) {
     if (!input.name?.trim()) throw new BadRequestException("Nama mitra wajib diisi");
     const created = await this.prisma.partner.create({
       data: {
@@ -44,7 +44,7 @@ export class PartnersService {
     return created;
   }
 
-  async update(id: string, input: PartnerInput) {
+  async update(id: string, input: PartnerInput, actorId: string) {
     await this.get(id);
     const updated = await this.prisma.partner.update({
       where: { id },
@@ -60,7 +60,7 @@ export class PartnersService {
     return updated;
   }
 
-  async deactivate(id: string) {
+  async deactivate(id: string, actorId: string) {
     await this.get(id);
     const updated = await this.prisma.partner.update({ where: { id }, data: { isActive: false } });
     await this.invalidateClusters();
