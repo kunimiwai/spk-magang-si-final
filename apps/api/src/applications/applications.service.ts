@@ -2,15 +2,19 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException 
 import { ApplicationStatus, PartnerAvailability, UserRole } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import type { AuthPrincipal } from "../auth/auth.types";
+import { NotificationsService } from "../notifications/notifications.service";
 
 const ACTIVE_STATUSES: ApplicationStatus[] = [
   ApplicationStatus.MENUNGGU_PEMERIKSAAN, ApplicationStatus.PERLU_PERBAIKAN,
-  ApplicationStatus.LENGKAP, ApplicationStatus.DITERUSKAN,
+  ApplicationStatus.LENGKAP, ApplicationStatus.DITERUSKAN, ApplicationStatus.DITERIMA,
 ];
 
 @Injectable()
 export class ApplicationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   async create(user: AuthPrincipal, partnerId: string) {
     if (user.role !== UserRole.MAHASISWA) throw new ForbiddenException();
@@ -24,9 +28,11 @@ export class ApplicationsService {
       where: { studentId: user.sub, status: { in: ACTIVE_STATUSES } },
     });
     if (active) throw new BadRequestException("Masih terdapat pengajuan aktif yang sedang diproses");
-    return this.prisma.application.create({
+    const created = await this.prisma.application.create({
       data: { studentId: user.sub, partnerId, interestSnapshot: student.interest },
     });
+    await this.notifications.notifyRole(UserRole.ADMIN, "Mahasiswa mengajukan magang ke " + partner.name + ". Berkas perlu diperiksa.", "applications");
+    return created;
   }
 
   async list(user: AuthPrincipal) {
@@ -41,14 +47,14 @@ export class ApplicationsService {
         partner: { select: { id: true, name: true, address: true } },
         student: { select: { id: true, name: true, email: true } },
         dpm: { select: { id: true, name: true } },
-        notes: { orderBy: { createdAt: "desc" }, take: 10 },
+        notes: { include: { author: { select: { name: true } } }, orderBy: { createdAt: "desc" }, take: 10 },
       },
       orderBy: { createdAt: "desc" },
     });
   }
 
   async review(id: string, status: ApplicationStatus, note?: string) {
-    const current = await this.prisma.application.findUnique({ where: { id } });
+    const current = await this.prisma.application.findUnique({ where: { id }, include: { partner: true } });
     if (!current) throw new NotFoundException("Pengajuan tidak ditemukan");
     if (current.status !== ApplicationStatus.MENUNGGU_PEMERIKSAAN &&
         current.status !== ApplicationStatus.PERLU_PERBAIKAN) {
@@ -57,40 +63,53 @@ export class ApplicationsService {
     if (![ApplicationStatus.PERLU_PERBAIKAN, ApplicationStatus.LENGKAP].includes(status)) {
       throw new BadRequestException("Hasil pemeriksaan hanya dapat berupa PERLU_PERBAIKAN atau LENGKAP");
     }
-    return this.prisma.application.update({
-      where: { id },
-      data: { status, partnerDecisionNote: note?.trim() || null },
+    const updated = await this.prisma.application.update({
+      where: { id }, data: { status, partnerDecisionNote: note?.trim() || null },
     });
+    await this.notifications.notifyUser(current.studentId,
+      status === ApplicationStatus.LENGKAP
+        ? "Berkas pengajuan ke " + current.partner.name + " dinyatakan lengkap."
+        : "Berkas pengajuan ke " + current.partner.name + " perlu diperbaiki.",
+      "applications");
+    return updated;
   }
 
   async forward(id: string) {
-    const current = await this.prisma.application.findUnique({ where: { id } });
+    const current = await this.prisma.application.findUnique({ where: { id }, include: { partner: true } });
     if (!current) throw new NotFoundException("Pengajuan tidak ditemukan");
     if (current.status !== ApplicationStatus.LENGKAP || !current.proposalPath) {
       throw new BadRequestException("Pengajuan harus lengkap dan memiliki proposal sebelum diteruskan");
     }
-    return this.prisma.application.update({
+    const updated = await this.prisma.application.update({
       where: { id }, data: { status: ApplicationStatus.DITERUSKAN, forwardedAt: new Date() },
     });
+    await this.notifications.notifyUser(current.studentId, "Proposal telah diteruskan ke " + current.partner.name + ". Menunggu keputusan mitra.", "applications");
+    return updated;
   }
 
   async partnerDecision(id: string, decision: "DITERIMA" | "DITOLAK", note?: string) {
-    const current = await this.prisma.application.findUnique({ where: { id } });
+    const current = await this.prisma.application.findUnique({ where: { id }, include: { partner: true } });
     if (!current) throw new NotFoundException("Pengajuan tidak ditemukan");
     if (current.status !== ApplicationStatus.DITERUSKAN) {
       throw new BadRequestException("Keputusan mitra hanya dapat dicatat setelah proposal diteruskan");
     }
-    return this.prisma.application.update({
+    const updated = await this.prisma.application.update({
       where: { id },
       data: {
         status: decision === "DITERIMA" ? ApplicationStatus.DITERIMA : ApplicationStatus.DITOLAK,
         partnerDecisionAt: new Date(), partnerDecisionNote: note?.trim() || null,
       },
     });
+    await this.notifications.notifyUser(current.studentId,
+      decision === "DITERIMA"
+        ? "Selamat, kamu diterima di " + current.partner.name + ". Menunggu penetapan DPM."
+        : current.partner.name + " menolak pengajuanmu. Kamu dapat mengajukan ke mitra lain.",
+      "applications");
+    return updated;
   }
 
   async assignDpm(id: string, dpmUserId: string) {
-    const current = await this.prisma.application.findUnique({ where: { id } });
+    const current = await this.prisma.application.findUnique({ where: { id }, include: { student: true, partner: true } });
     if (!current) throw new NotFoundException("Pengajuan tidak ditemukan");
     if (current.status !== ApplicationStatus.DITERIMA) {
       throw new BadRequestException("DPM hanya dapat ditetapkan setelah mahasiswa diterima mitra");
@@ -99,14 +118,19 @@ export class ApplicationsService {
       where: { id: dpmUserId, role: UserRole.DPM, isActive: true, dpmProfile: { isActive: true } },
     });
     if (!dpm) throw new BadRequestException("Akun DPM tidak aktif atau tidak ditemukan");
-    return this.prisma.application.update({ where: { id }, data: { dpmUserId } });
+    const updated = await this.prisma.application.update({ where: { id }, data: { dpmUserId } });
+    await this.notifications.notifyUser(current.studentId, "DPM kamu telah ditetapkan: " + dpm.name + ".", "applications");
+    await this.notifications.notifyUser(dpm.id, current.student.name + " ditetapkan sebagai mahasiswa bimbinganmu di " + current.partner.name + ".", "applications");
+    return updated;
   }
 
   async addGuidanceNote(user: AuthPrincipal, applicationId: string, note: string) {
-    const application = await this.prisma.application.findUnique({ where: { id: applicationId } });
+    const application = await this.prisma.application.findUnique({ where: { id: applicationId }, include: { student: true } });
     if (!application) throw new NotFoundException("Pengajuan tidak ditemukan");
     if (user.role !== UserRole.DPM || application.dpmUserId !== user.sub) throw new ForbiddenException();
     if (application.status !== ApplicationStatus.DITERIMA) throw new BadRequestException("Bimbingan belum dapat dicatat");
-    return this.prisma.guidanceNote.create({ data: { applicationId, authorId: user.sub, note: note.trim() } });
+    const created = await this.prisma.guidanceNote.create({ data: { applicationId, authorId: user.sub, note: note.trim() } });
+    await this.notifications.notifyUser(application.studentId, "Catatan bimbingan baru dari DPM.", "guidance");
+    return created;
   }
 }
