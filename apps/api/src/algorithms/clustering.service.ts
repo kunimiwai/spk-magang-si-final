@@ -23,7 +23,7 @@ export class ClusteringService {
     const baseUrl = process.env.CLUSTERING_URL ?? "http://localhost:8000";
     let result: {
       inertia: number; silhouette: number | null;
-      assignments: { id: string; cluster: number }[];
+      assignments: { id: string; cluster: number; interest: string }[];
       parameters: Record<string, unknown>;
     };
     try {
@@ -55,7 +55,7 @@ export class ClusteringService {
     await this.prisma.clusterResult.createMany({
       data: result.assignments.map(a => ({
         runId: run.id, partnerId: a.id, clusterNo: a.cluster,
-        clusterLabel: "Klaster " + (a.cluster + 1),
+        clusterLabel: a.interest,
       })),
     });
     return { run, assignments: result.assignments };
