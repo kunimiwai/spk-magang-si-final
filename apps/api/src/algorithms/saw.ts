@@ -5,6 +5,7 @@ export type SawResult = { id: string; score: number; rank: number; normalized: R
 export function calculateSaw(criteria: SawCriterion[], alternatives: SawAlternative[]): SawResult[] {
   if (!criteria.length || !alternatives.length) throw new Error("Kriteria dan alternatif wajib tersedia");
   if (new Set(criteria.map(c => c.code)).size !== criteria.length) throw new Error("Kode kriteria duplikat");
+  if (new Set(alternatives.map(a => a.id)).size !== alternatives.length) throw new Error("ID alternatif duplikat");
   const totalWeight = criteria.reduce((sum, c) => sum + c.weight, 0);
   if (criteria.some(c => !Number.isFinite(c.weight) || c.weight < 0) || Math.abs(totalWeight - 1) > 1e-6) {
     throw new Error("Bobot kriteria harus non-negatif dan berjumlah 1");
