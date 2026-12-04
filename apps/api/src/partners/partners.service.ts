@@ -42,6 +42,7 @@ export class PartnersService {
       },
     });
     await this.invalidateClusters();
+    await this.audit.record(actorId, "PARTNER_CREATED", "partner", created.id, { name: created.name });
     return created;
   }
 
@@ -58,6 +59,7 @@ export class PartnersService {
       },
     });
     await this.invalidateClusters();
+    await this.audit.record(actorId, "PARTNER_UPDATED", "partner", updated.id, { name: updated.name });
     return updated;
   }
 
@@ -65,6 +67,7 @@ export class PartnersService {
     await this.get(id);
     const updated = await this.prisma.partner.update({ where: { id }, data: { isActive: false } });
     await this.invalidateClusters();
+    await this.audit.record(actorId, "PARTNER_ARCHIVED", "partner", updated.id);
     return { id: updated.id, isActive: updated.isActive };
   }
 
