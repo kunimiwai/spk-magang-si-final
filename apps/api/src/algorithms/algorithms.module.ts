@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { SawController } from "./saw.controller";
 
-@Module({})
+@Module({ controllers: [SawController] })
 export class AlgorithmsModule {}
