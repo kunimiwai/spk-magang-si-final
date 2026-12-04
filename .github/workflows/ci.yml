@@ -40,7 +40,9 @@ jobs:
       - name: Report dependency advisories
         run: |
           npm audit --json > npm-audit.json || true
-          node -e "const a=require('./npm-audit.json'); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(name, v.severity, JSON.stringify(v.fixAvailable));"
+          node -e "const a=require('./npm-audit.json'); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log('all:', name, v.severity, JSON.stringify(v.fixAvailable));"
+          npm audit --omit=dev --json > npm-audit-production.json || true
+          node -e "const a=require('./npm-audit-production.json'); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log('production:', name, v.severity, JSON.stringify(v.fixAvailable));"
       - name: Validate Prisma schema
         env:
           DATABASE_URL: mysql://spk_app:ci-app-password@127.0.0.1:3306/spk_magang_si
