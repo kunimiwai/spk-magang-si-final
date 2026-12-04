@@ -33,25 +33,23 @@ export class PartnersController {
 
   @Get(":id")
   @Roles(UserRole.ADMIN, UserRole.MAHASISWA, UserRole.DPM)
-  get(@Param("id") id: string) {
-    return this.partners.get(id);
-  }
+  get(@Param("id") id: string) { return this.partners.get(id); }
 
   @Post()
   @Roles(UserRole.ADMIN)
-  create(@Body() body: PartnerDto) {
-    return this.partners.create(body);
+  create(@Req() request: AuthenticatedRequest, @Body() body: PartnerDto) {
+    return this.partners.create(body, request.user!.sub);
   }
 
   @Patch(":id")
   @Roles(UserRole.ADMIN)
-  update(@Param("id") id: string, @Body() body: PartnerDto) {
-    return this.partners.update(id, body);
+  update(@Req() request: AuthenticatedRequest, @Param("id") id: string, @Body() body: PartnerDto) {
+    return this.partners.update(id, body, request.user!.sub);
   }
 
   @Delete(":id")
   @Roles(UserRole.ADMIN)
-  deactivate(@Param("id") id: string) {
-    return this.partners.deactivate(id);
+  deactivate(@Req() request: AuthenticatedRequest, @Param("id") id: string) {
+    return this.partners.deactivate(id, request.user!.sub);
   }
 }
