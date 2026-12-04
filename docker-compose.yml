@@ -35,6 +35,9 @@ services:
     restart: "no"
     environment:
       DATABASE_URL: mysql://spk_app:${MYSQL_PASSWORD}@mysql:3306/spk_magang_si
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD}
+      BOOTSTRAP_ADMIN_NAME: ${BOOTSTRAP_ADMIN_NAME:-Administrator}
     depends_on:
       mysql:
         condition: service_healthy
