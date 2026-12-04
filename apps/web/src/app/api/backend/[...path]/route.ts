@@ -1,0 +1,46 @@
+import { NextRequest, NextResponse } from "next/server";
+
+export const runtime = "nodejs";
+
+async function proxyRequest(request: NextRequest) {
+  const path = request.nextUrl.pathname.replace(/^\/api\/backend\/?/, "");
+  const base = process.env.API_INTERNAL_URL ?? "http://localhost:4000/api";
+  const token = request.cookies.get("spk_access")?.value;
+  const headers = new Headers();
+  const contentType = request.headers.get("content-type");
+  if (contentType) headers.set("content-type", contentType);
+  headers.set("accept", request.headers.get("accept") ?? "application/json");
+  if (token) headers.set("authorization", "Bearer " + token);
+  const method = request.method;
+  const body = method === "GET" || method === "HEAD" ? undefined : await request.arrayBuffer();
+  let upstream: Response;
+  try {
+    upstream = await fetch(base + "/" + path, { method, headers, body, cache: "no-store", signal: AbortSignal.timeout(30000) });
+  } catch {
+    return NextResponse.json({ message: "API belum dapat dijangkau" }, { status: 502 });
+  }
+  const responseHeaders = new Headers();
+  const type = upstream.headers.get("content-type");
+  const disposition = upstream.headers.get("content-disposition");
+  if (type) responseHeaders.set("content-type", type);
+  if (disposition) responseHeaders.set("content-disposition", disposition);
+  if (path === "auth/login" && upstream.ok) {
+    const payload = await upstream.json() as { accessToken?: string; expiresIn?: number; user?: unknown };
+    if (!payload.accessToken) return NextResponse.json({ message: "Respons login tidak valid" }, { status: 502 });
+    const response = NextResponse.json({ user: payload.user });
+    response.cookies.set("spk_access", payload.accessToken, {
+      httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/", maxAge: payload.expiresIn ?? 3600,
+    });
+    return response;
+  }
+  if (type?.includes("application/json")) {
+    return NextResponse.json(await upstream.json(), { status: upstream.status, headers: responseHeaders });
+  }
+  return new NextResponse(await upstream.arrayBuffer(), { status: upstream.status, headers: responseHeaders });
+}
+
+export const GET = proxyRequest;
+export const POST = proxyRequest;
+export const PUT = proxyRequest;
+export const PATCH = proxyRequest;
+export const DELETE = proxyRequest;
