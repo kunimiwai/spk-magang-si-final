@@ -50,7 +50,8 @@ export default function HomePage() {
   const [grades, setGrades] = useState<Record<string, number>>({});
   const [interest, setInterest] = useState("DTA");
   const [recommendations, setRecommendations] = useState<AnyRow | null>(null);
-  const [cluster, setCluster] = useState<AnyRow | null>(null);\n  const [sawResults, setSawResults] = useState<AnyRow | null>(null);
+  const [cluster, setCluster] = useState<AnyRow | null>(null);
+  const [sawResults, setSawResults] = useState<AnyRow | null>(null);
   const [weights, setWeights] = useState<Record<string, number>>({ bidang: .5, nilai: .3, jarak: .2 });
   const [partner, setPartner] = useState<AnyRow>({ name: "", category: "", address: "", distanceKm: 5, minimumGrade: 70, availability: "PERLU_KONFIRMASI", verification: "BELUM_ADA", scoreDta: 50, scorePsi: 50, scoreSia: 50 });
   const [editingPartnerId, setEditingPartnerId] = useState<string | null>(null);
@@ -130,7 +131,14 @@ export default function HomePage() {
       anchor.href = url; anchor.download = "proposal-" + id + ".pdf"; anchor.click(); URL.revokeObjectURL(url);
     } catch (e) { setError(e instanceof Error ? e.message : "Unduh gagal"); }
   };
-  const downloadTranscript = async (id: string) => {\n    try { const blob = await api<Blob>("students/" + id + "/transcript"); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "transkrip-" + id; a.click(); URL.revokeObjectURL(url); } catch (e) { setError(e instanceof Error ? e.message : "Unduh transkrip gagal"); }\n  };\n  const uploadTranscript = async (file?: File) => {\n    if (!file) return; const form = new FormData(); form.append("file", file);\n    await act(() => api("students/me/transcript", { method: "POST", body: form }), "Transkrip berhasil diunggah.");\n  };\n  const upload = async (id: string, file?: File) => {
+  const downloadTranscript = async (id: string) => {
+    try { const blob = await api<Blob>("students/" + id + "/transcript"); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "transkrip-" + id; a.click(); URL.revokeObjectURL(url); } catch (e) { setError(e instanceof Error ? e.message : "Unduh transkrip gagal"); }
+  };
+  const uploadTranscript = async (file?: File) => {
+    if (!file) return; const form = new FormData(); form.append("file", file);
+    await act(() => api("students/me/transcript", { method: "POST", body: form }), "Transkrip berhasil diunggah.");
+  };
+  const upload = async (id: string, file?: File) => {
     if (!file) return;
     const form = new FormData(); form.append("file", file);
     await act(() => api("applications/" + id + "/proposal", { method: "POST", body: form }), "Proposal berhasil diunggah.");
