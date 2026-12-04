@@ -1,39 +1,73 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
+
+type PartnerInput = {
+  name?: string; category?: string; address?: string; distanceKm?: number;
+  minimumGrade?: number; availability?: "TERSEDIA" | "TIDAK_TERSEDIA" | "PERLU_KONFIRMASI";
+  verification?: "RESMI" | "SEKUNDER" | "BELUM_ADA";
+  sourceDescription?: string; scoreDta?: number; scorePsi?: number; scoreSia?: number;
+};
 
 @Injectable()
 export class PartnersService {
   constructor(private readonly prisma: PrismaService) {}
 
   async list(page = 1) {
-    const take = 20;
-    const skip = (Math.max(1, page) - 1) * take;
+    const take = 50;
+    const safePage = Math.max(1, page);
     const [items, total] = await this.prisma.$transaction([
-      this.prisma.partner.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, skip, take }),
+      this.prisma.partner.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, skip: (safePage - 1) * take, take }),
       this.prisma.partner.count({ where: { isActive: true } }),
     ]);
-    return { items, page: Math.max(1, page), pageSize: take, total };
+    return { items, page: safePage, pageSize: take, total };
   }
 
   async get(id: string) {
     const partner = await this.prisma.partner.findUnique({ where: { id } });
-    if (!partner) throw new NotFoundException("Mitra tidak ditemukan");
+    if (!partner || !partner.isActive) throw new NotFoundException("Mitra tidak ditemukan");
     return partner;
   }
 
-  create(input: {
-    name: string; category?: string; address?: string; distanceKm?: number;
-    minimumGrade?: number; availability?: "TERSEDIA" | "TIDAK_TERSEDIA" | "PERLU_KONFIRMASI";
-    verification?: "RESMI" | "SEKUNDER" | "BELUM_ADA";
-    scoreDta?: number; scorePsi?: number; scoreSia?: number;
-  }) {
-    return this.prisma.partner.create({
+  async create(input: PartnerInput) {
+    if (!input.name?.trim()) throw new BadRequestException("Nama mitra wajib diisi");
+    const created = await this.prisma.partner.create({
       data: {
         name: input.name.trim(), category: input.category, address: input.address,
         distanceKm: input.distanceKm, minimumGrade: input.minimumGrade,
-        availability: input.availability, verification: input.verification,
+        availability: input.availability ?? "PERLU_KONFIRMASI",
+        verification: input.verification ?? "BELUM_ADA",
+        sourceDescription: input.sourceDescription,
         scoreDta: input.scoreDta, scorePsi: input.scorePsi, scoreSia: input.scoreSia,
       },
     });
+    await this.invalidateClusters();
+    return created;
+  }
+
+  async update(id: string, input: PartnerInput) {
+    await this.get(id);
+    const updated = await this.prisma.partner.update({
+      where: { id },
+      data: {
+        name: input.name?.trim(), category: input.category, address: input.address,
+        distanceKm: input.distanceKm, minimumGrade: input.minimumGrade,
+        availability: input.availability, verification: input.verification,
+        sourceDescription: input.sourceDescription,
+        scoreDta: input.scoreDta, scorePsi: input.scorePsi, scoreSia: input.scoreSia,
+      },
+    });
+    await this.invalidateClusters();
+    return updated;
+  }
+
+  async deactivate(id: string) {
+    await this.get(id);
+    const updated = await this.prisma.partner.update({ where: { id }, data: { isActive: false } });
+    await this.invalidateClusters();
+    return { id: updated.id, isActive: updated.isActive };
+  }
+
+  private async invalidateClusters() {
+    await this.prisma.clusterRun.updateMany({ where: { status: "SUCCESS" }, data: { status: "STALE" } });
   }
 }
