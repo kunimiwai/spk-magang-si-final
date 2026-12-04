@@ -1,7 +1,8 @@
-import { ConflictException, Injectable, BadRequestException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { UserRole } from "@prisma/client";
 import { randomBytes, scryptSync } from "node:crypto";
-import { PrismaService } from "../prisma/prisma.service";\nimport { AuditService } from "../audit/audit.service";
+import { PrismaService } from "../prisma/prisma.service";
+import { AuditService } from "../audit/audit.service";
 
 @Injectable()
 export class UsersService {
@@ -15,15 +16,13 @@ export class UsersService {
   async createAccount(input: {
     name: string; email: string; password: string; role: UserRole;
     nim?: string; interest?: string; entryYear?: number; nidn?: string;
-  }) {
+  }, actorId: string) {
     const email = input.email.trim().toLowerCase();
     if (await this.prisma.user.findUnique({ where: { email } })) throw new ConflictException("Email sudah digunakan");
     if (input.role === UserRole.MAHASISWA && (!input.nim || !["DTA", "PSI", "SIA"].includes(input.interest ?? "") || !input.entryYear)) {
       throw new BadRequestException("Profil mahasiswa memerlukan NIM, peminatan DTA/PSI/SIA, dan tahun masuk");
     }
-    if (input.role === UserRole.DPM && !input.nidn) {
-      throw new BadRequestException("Profil DPM memerlukan NIDN");
-    }
+    if (input.role === UserRole.DPM && !input.nidn) throw new BadRequestException("Profil DPM memerlukan NIDN");
     const created = await this.prisma.user.create({
       data: {
         name: input.name.trim(),
@@ -37,6 +36,8 @@ export class UsersService {
       },
       select: { id: true, name: true, email: true, role: true, isActive: true, createdAt: true },
     });
+    await this.audit.record(actorId, "USER_CREATED", "user", created.id, { role: created.role });
+    return created;
   }
 
   async listAccounts(page = 1) {
@@ -58,18 +59,23 @@ export class UsersService {
   async deactivateAccount(id: string, actorId: string) {
     if (id === actorId) throw new BadRequestException("Akun sendiri tidak dapat dinonaktifkan");
     const user = await this.prisma.user.findUnique({ where: { id } });
-    if (!user) throw new BadRequestException("Akun tidak ditemukan");
+    if (!user) throw new NotFoundException("Akun tidak ditemukan");
     if (user.role === UserRole.ADMIN) {
       const activeAdmins = await this.prisma.user.count({ where: { role: UserRole.ADMIN, isActive: true } });
       if (activeAdmins <= 1) throw new BadRequestException("Admin aktif terakhir tidak dapat dinonaktifkan");
     }
-    return this.prisma.user.update({ where: { id }, data: { isActive: false },
-      select: { id: true, name: true, email: true, role: true, isActive: true } });
+    const updated = await this.prisma.user.update({
+      where: { id }, data: { isActive: false },
+      select: { id: true, name: true, email: true, role: true, isActive: true },
+    });
+    await this.audit.record(actorId, "USER_DEACTIVATED", "user", id);
+    return updated;
   }
 
   async listStudents(page = 1) {
     const take = 20;
-    const skip = (Math.max(1, page) - 1) * take;
+    const safePage = Math.max(1, page);
+    const skip = (safePage - 1) * take;
     const [items, total] = await this.prisma.$transaction([
       this.prisma.studentProfile.findMany({
         include: { user: { select: { id: true, name: true, email: true, isActive: true } } },
@@ -77,7 +83,7 @@ export class UsersService {
       }),
       this.prisma.studentProfile.count(),
     ]);
-    return { items, page: Math.max(1, page), pageSize: take, total };
+    return { items, page: safePage, pageSize: take, total };
   }
 
   async getStudent(id: string) {
@@ -85,7 +91,7 @@ export class UsersService {
       where: { OR: [{ id }, { nim: id }, { userId: id }] },
       include: { user: { select: { id: true, name: true, email: true, isActive: true } } },
     });
-    if (!student) throw new BadRequestException("Mahasiswa tidak ditemukan");
+    if (!student) throw new NotFoundException("Mahasiswa tidak ditemukan");
     return student;
   }
 }
