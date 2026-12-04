@@ -22,7 +22,7 @@ export class ProposalStorageService {
     const application = await this.prisma.application.findUnique({ where: { id: applicationId } });
     if (!application) throw new NotFoundException("Pengajuan tidak ditemukan");
     if (user.role !== UserRole.MAHASISWA || application.studentId !== user.sub) throw new ForbiddenException();
-    if (![ApplicationStatus.MENUNGGU_PEMERIKSAAN, ApplicationStatus.PERLU_PERBAIKAN].includes(application.status)) {
+    if (application.status !== ApplicationStatus.MENUNGGU_PEMERIKSAAN && application.status !== ApplicationStatus.PERLU_PERBAIKAN) {
       throw new BadRequestException("Proposal tidak dapat diubah pada tahap ini");
     }
     const key = "proposal-" + randomUUID() + ".pdf";
