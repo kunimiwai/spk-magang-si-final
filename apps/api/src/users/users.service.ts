@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { ConflictException, Injectable, BadRequestException } from "@nestjs/common";
 import { UserRole } from "@prisma/client";
 import { randomBytes, scryptSync } from "node:crypto";
 import { PrismaService } from "../prisma/prisma.service";
@@ -19,16 +19,21 @@ export class UsersService {
     const email = input.email.trim().toLowerCase();
     if (await this.prisma.user.findUnique({ where: { email } })) throw new ConflictException("Email sudah digunakan");
     if (input.role === UserRole.MAHASISWA && (!input.nim || !["DTA", "PSI", "SIA"].includes(input.interest ?? "") || !input.entryYear)) {
-      throw new ConflictException("Profil mahasiswa memerlukan NIM, peminatan DTA/PSI/SIA, dan tahun masuk");
+      throw new BadRequestException("Profil mahasiswa memerlukan NIM, peminatan DTA/PSI/SIA, dan tahun masuk");
+    }
+    if (input.role === UserRole.DPM && !input.nidn) {
+      throw new BadRequestException("Profil DPM memerlukan NIDN");
     }
     return this.prisma.user.create({
       data: {
-        name: input.name.trim(), email, passwordHash: this.hashPassword(input.password), role: input.role,
+        name: input.name.trim(),
+        email,
+        passwordHash: this.hashPassword(input.password),
+        role: input.role,
         studentProfile: input.role === UserRole.MAHASISWA ? {
           create: { nim: input.nim!, interest: input.interest!, entryYear: input.entryYear! },
         } : undefined,
         dpmProfile: input.role === UserRole.DPM ? { create: { nidn: input.nidn } } : undefined,
-        select: undefined,
       },
       select: { id: true, name: true, email: true, role: true, isActive: true, createdAt: true },
     });
@@ -52,7 +57,7 @@ export class UsersService {
       where: { OR: [{ id }, { nim: id }, { userId: id }] },
       include: { user: { select: { id: true, name: true, email: true, isActive: true } } },
     });
-    if (!student) throw new NotFoundException("Mahasiswa tidak ditemukan");
+    if (!student) throw new BadRequestException("Mahasiswa tidak ditemukan");
     return student;
   }
 }
