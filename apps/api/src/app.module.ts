@@ -3,6 +3,8 @@ import { HealthController } from "./health.controller";
 import { PrismaModule } from "./prisma/prisma.module";
 import { AuthModule } from "./auth/auth.module";
 import { PartnersModule } from "./partners/partners.module";
+import { UsersModule } from "./users/users.module";
+import { AlgorithmsModule } from "./algorithms/algorithms.module";
 
-@Module({ imports: [PrismaModule, AuthModule, PartnersModule], controllers: [HealthController] })
+@Module({ imports: [PrismaModule, AuthModule, PartnersModule, UsersModule, AlgorithmsModule], controllers: [HealthController] })
 export class AppModule {}
