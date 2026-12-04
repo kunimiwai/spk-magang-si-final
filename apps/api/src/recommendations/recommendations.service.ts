@@ -9,12 +9,12 @@ export class RecommendationsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async forAllStudents() {
-    const allProfiles = await this.prisma.studentProfile.findMany({
+    const profiles = await this.prisma.studentProfile.findMany({
       select: { userId: true, nim: true, interest: true, relevantGrades: true },
       orderBy: { nim: "asc" },
     });
-    const profiles = allProfiles.filter(profile => profile.relevantGrades !== null);
-    const results = await Promise.all(profiles.map(async profile => ({
+    const graded = profiles.filter(profile => profile.relevantGrades !== null);
+    const results = await Promise.all(graded.map(async profile => ({
       nim: profile.nim,
       interest: profile.interest,
       result: await this.forStudent(profile.userId),
@@ -53,6 +53,11 @@ export class RecommendationsService {
           weight: Number(weight.weight),
         }))
       : DEFAULT_SAW_CRITERIA;
+    const requiredCodes = ["bidang", "nilai", "jarak"];
+    if (criteria.length !== 3 || requiredCodes.some(code => !criteria.some(c => c.code === code))) {
+      throw new BadRequestException("Versi bobot aktif harus memuat kriteria bidang, nilai, dan jarak");
+    }
+
     const alternatives = recommendationInputs(eligible.map(partner => ({
       id: partner.id,
       fieldScore: Number(partner[fieldKey]),
@@ -62,10 +67,17 @@ export class RecommendationsService {
     const ranked = calculateSaw(criteria, alternatives);
 
     const latestCluster = await this.prisma.clusterRun.findFirst({
-      where: { status: "SUCCESS" }, orderBy: { createdAt: "desc" },
+      where: { status: "SUCCESS" },
+      orderBy: { createdAt: "desc" },
       include: { results: true },
     });
-    const clusterMap = new Map((latestCluster?.results ?? []).map(result => [result.partnerId, { number: result.clusterNo, label: result.clusterLabel }]));
+    const clusterMap = new Map(
+      (latestCluster?.results ?? []).map(result => [
+        result.partnerId,
+        { number: result.clusterNo, label: result.clusterLabel },
+      ]),
+    );
+
     const run = await this.prisma.recommendationRun.create({
       data: {
         studentId: userId,
@@ -74,7 +86,7 @@ export class RecommendationsService {
           interest: student.interest,
           relevantGrade,
           criteria: criteria.map(c => ({ ...c })),
-          partnerIds: eligible.map(p => p.id),
+          partnerIds: eligible.map(partner => partner.id),
           clusterRunId: latestCluster?.id ?? null,
         },
       },
@@ -86,7 +98,6 @@ export class RecommendationsService {
         score: result.score,
         rank: result.rank,
         clusterNo: clusterMap.get(result.id)?.number ?? null,
-        clusterLabel: clusterMap.get(result.id)?.label ?? null,
         explanation: { normalized: result.normalized, weighted: result.weighted },
       })),
     });
@@ -97,22 +108,36 @@ export class RecommendationsService {
       return {
         ...result,
         partner: {
-          id: partner.id, name: partner.name, category: partner.category, address: partner.address,
-          availability: partner.availability, verification: partner.verification,
-          fieldScore: Number(partner[fieldKey]), minimumGrade: Number(partner.minimumGrade),
+          id: partner.id,
+          name: partner.name,
+          category: partner.category,
+          address: partner.address,
+          availability: partner.availability,
+          verification: partner.verification,
+          fieldScore: Number(partner[fieldKey]),
+          minimumGrade: Number(partner.minimumGrade),
           distanceKm: Number(partner.distanceKm),
         },
         meetsMinimumGrade: relevantGrade >= Number(partner.minimumGrade),
-        clusterNo: clusterMap.get(result.id)?.number ?? null,\n        clusterLabel: clusterMap.get(result.id)?.label ?? null,
+        clusterNo: clusterMap.get(result.id)?.number ?? null,
+        clusterLabel: clusterMap.get(result.id)?.label ?? null,
       };
     });
+
     const sensitivity = criteria.map(criterion => {
       const scenarios = [1.2, 0.8].map(factor => {
-        const changed = criteria.map(c => ({ ...c, weight: c.code === criterion.code ? c.weight * factor : c.weight }));
+        const changed = criteria.map(c => ({
+          ...c,
+          weight: c.code === criterion.code ? c.weight * factor : c.weight,
+        }));
         const sum = changed.reduce((total, c) => total + c.weight, 0);
         const normalized = changed.map(c => ({ ...c, weight: c.weight / sum }));
         const result = calculateSaw(normalized, alternatives);
-        return { factor, topPartnerId: result[0]?.id ?? null, matchesBase: result[0]?.id === ranked[0]?.id };
+        return {
+          factor,
+          topPartnerId: result[0]?.id ?? null,
+          matchesBase: result[0]?.id === ranked[0]?.id,
+        };
       });
       return { criterion: criterion.code, scenarios };
     });
