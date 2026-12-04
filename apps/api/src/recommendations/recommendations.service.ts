@@ -103,7 +103,7 @@ export class RecommendationsService {
           distanceKm: Number(partner.distanceKm),
         },
         meetsMinimumGrade: relevantGrade >= Number(partner.minimumGrade),
-        clusterNo: clusterMap.get(result.id) ?? null,
+        clusterNo: clusterMap.get(result.id)?.number ?? null,\n        clusterLabel: clusterMap.get(result.id)?.label ?? null,
       };
     });
     const sensitivity = criteria.map(criterion => {
