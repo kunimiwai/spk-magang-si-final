@@ -64,7 +64,7 @@ jobs:
       - name: Build web
         run: npm run build --workspace @spk-magang/web
       - name: Install Python dependencies
-        run: python -m pip install -r services/clustering/requirements.txt
+        run: python -m pip install -r services/clustering/requirements-dev.txt
       - name: Test clustering service
         working-directory: services/clustering
         run: pytest -q
