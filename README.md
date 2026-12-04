@@ -2,50 +2,94 @@
 
 Sistem Pendukung Keputusan rekomendasi tempat magang berdasarkan peminatan untuk mahasiswa Sistem Informasi UIN Raden Fatah Palembang.
 
-Repository ini merupakan implementasi baru yang berdiri sendiri. Acuan kebutuhan dan antarmuka utama adalah prototipe HTML **SPK Magang SI** yang diberikan dalam percakapan. Data contoh pada prototipe hanya berfungsi sebagai ilustrasi dan tidak dianggap sebagai data institusi, mahasiswa, atau mitra yang telah terverifikasi.
+Implementasi ini merupakan repository baru yang berdiri sendiri. Prototipe HTML **SPK Magang SI** menjadi acuan antarmuka dan alur. Data contoh yang tertanam pada prototipe tidak disalin sebagai data operasional atau dianggap sebagai data institusi yang telah diverifikasi.
 
-## Ruang lingkup aplikasi
-
-- Autentikasi dan hak akses Admin/Prodi, Mahasiswa, dan DPM.
-- Pengelolaan data mahasiswa, mitra magang, kriteria, dan bobot.
-- Pengelompokan profil mitra menggunakan K-Means.
-- Perankingan rekomendasi mitra menggunakan SAW.
-- Pengajuan mahasiswa, pemeriksaan proposal, penerusan berkas, pencatatan keputusan mitra, dan penetapan DPM.
-- Catatan bimbingan dan notifikasi.
-- Hasil analisis, uji sensitivitas bobot, serta informasi basis data.
-
-Mitra tidak memerlukan akun. Admin/Prodi meneruskan berkas kepada mitra melalui kanal di luar sistem dan mencatat keputusan yang diterima.
-
-## Arsitektur target
+## Teknologi
 
 | Komponen | Teknologi |
 |---|---|
-| Web client | Next.js + TypeScript |
-| API | NestJS + TypeScript |
+| Web | Next.js 15, React, TypeScript |
+| API | NestJS 11, TypeScript |
 | Database | MySQL 8.4 |
-| ORM dan migrasi | Prisma |
-| Mesin K-Means | Python |
-| Perhitungan SAW | NestJS API |
-| Lingkungan lokal | Docker Compose |
+| ORM/migrasi | Prisma 6 |
+| Clustering | Python 3.12, NumPy |
+| Deployment lokal | Docker Compose |
 
-K-Means dijalankan ulang ketika data mitra yang menjadi masukan berubah. SAW dihitung berdasarkan profil mahasiswa, alternatif mitra yang memenuhi ketentuan, dan bobot kriteria aktif.
+## Modul
 
-## Struktur repository
+- Landing page dan login.
+- Peran Admin/Prodi, Mahasiswa, dan DPM. Mitra tidak memiliki akun.
+- Pengelolaan akun, data mahasiswa, data mitra, kriteria, dan versi bobot.
+- Nilai mata kuliah peminatan DTA, PSI, dan SIA.
+- K-Means dengan standardisasi z-score, inisialisasi farthest-first deterministik, serta evaluasi SSE dan silhouette untuk k=1 sampai 5.
+- SAW dengan tiga kriteria sesuai prototipe: kesesuaian bidang (benefit, 0,50), kecocokan nilai (benefit, 0,30), dan jarak (cost, 0,20). Bobot disimpan per versi dan dapat diuji sensitivitas ±20%.
+- Rekomendasi personal, snapshot perhitungan, peringkat, penjelasan normalisasi, dan label klaster.
+- Pengajuan magang, unggah proposal PDF, pemeriksaan berkas, penerusan ke mitra melalui kanal eksternal, pencatatan keputusan mitra, dan penetapan DPM.
+- Catatan bimbingan, notifikasi, dan audit log.
+- Dokumen disimpan di volume privat dan diakses melalui endpoint terotorisasi.
 
-- `apps/web`: aplikasi web Next.js.
-- `apps/api`: API NestJS dan akses data Prisma.
-- `services/clustering`: layanan Python untuk K-Means.
-- `docs`: kebutuhan, arsitektur, keputusan, dan panduan.
-- `infra`: konfigurasi infrastruktur pendukung.
+## Menjalankan aplikasi dengan Docker
 
-## Status
+Persyaratan: Docker Desktop dengan Docker Compose.
 
-Tahap awal: baseline kebutuhan dan fondasi repository. Fitur dinyatakan selesai hanya setelah implementasi, pengujian, dan verifikasi alur terkait tersedia. Jangan menggunakan data demo sebagai data produksi.
+1. Salin **.env.example** menjadi **.env**.
+2. Ganti seluruh nilai contoh, terutama **MYSQL_PASSWORD**, **MYSQL_ROOT_PASSWORD**, dan **JWT_ACCESS_SECRET**. Gunakan kata sandi basis data yang aman dan karakter alfanumerik agar aman sebagai URL.
+3. Jalankan:
 
-## Prinsip pengembangan
+    docker compose up --build -d
 
-1. Validasi hak akses dilakukan di backend, bukan hanya dengan menyembunyikan menu.
-2. Perhitungan rekomendasi harus dapat ditelusuri: input, bobot, versi data, hasil klaster, skor SAW, dan peringkat.
-3. Perubahan data mitra dan bobot harus memiliki jejak audit.
-4. Data pribadi dan dokumen pengajuan tidak boleh dipublikasikan.
-5. Status mitra yang belum terverifikasi tidak boleh ditampilkan sebagai lowongan tersedia.
+4. Buat kriteria dan bobot awal sesuai prototipe:
+
+    docker compose exec api npm run db:seed-reference
+
+5. Buat akun Admin pertama menggunakan **BOOTSTRAP_ADMIN_EMAIL** dan **BOOTSTRAP_ADMIN_PASSWORD** pada .env:
+
+    docker compose exec api npm run db:seed
+
+6. Buka **http://localhost:3000** dan masuk menggunakan kredensial Admin dari .env.
+
+API tersedia pada **http://localhost:4000/api**; layanan clustering hanya tersedia di jaringan internal Docker. MySQL dipetakan ke port lokal **3307**. Proposal dan transkrip berada pada named volume **private_docs**, bukan folder publik web.
+
+## Pengembangan lokal tanpa Docker
+
+- Node.js 22 dan npm 10.
+- Python 3.12.
+- MySQL 8.4.
+- Atur DATABASE_URL, JWT_ACCESS_SECRET, CLUSTERING_URL, PRIVATE_UPLOAD_DIR, dan API_INTERNAL_URL.
+- Instal dependensi: **npm install**.
+- Generate Prisma Client: **npm run db:generate --workspace @spk-magang/api**.
+- Terapkan migrasi: **npm run db:migrate --workspace @spk-magang/api**.
+- Seed referensi dan Admin: jalankan script yang sama dengan perintah Docker dari direktori apps/api.
+- Jalankan web dan API melalui **npm run dev:web** serta **npm run dev:api**.
+- Jalankan clustering dari services/clustering setelah memasang requirements.txt.
+
+## Perhitungan
+
+### Nilai relevan mahasiswa
+
+Konversi nilai mata kuliah peminatan mengikuti prototipe: A=4, B=3, C=2, D=1, E=0. Nilai relevan adalah rerata bobot nilai yang diisi dikalikan 25.
+
+### K-Means
+
+Masukan klaster adalah skor mitra DTA, PSI, dan SIA. Setiap fitur distandardisasi menggunakan z-score populasi. Inisialisasi pusat dimulai dari baris pertama dan pusat berikutnya dipilih dari data dengan jarak terjauh ke pusat terdekat. Iterasi dibatasi 100 kali. Label klaster dipetakan ke bidang dominan secara satu-ke-satu, mengikuti pendekatan prototipe.
+
+### SAW
+
+Alternatif yang berstatus belum tersedia dikecualikan; status perlu konfirmasi tetap ditampilkan dengan peringatan. Nilai SAW menggunakan:
+- Bidang: skor mitra pada peminatan mahasiswa, dinormalisasi dengan nilai maksimum.
+- Nilai: min(1, nilai_relevan / nilai_minimum), lalu dinormalisasi dengan maksimum alternatif.
+- Jarak: jarak minimum alternatif dibagi jarak mitra.
+
+Skor akhir merupakan penjumlahan nilai normalisasi yang dikalikan bobot aktif. Rekomendasi bukan keputusan penerimaan; keputusan akhir tetap berasal dari mitra.
+
+## Pengujian
+
+- API: **npm test --workspace @spk-magang/api**.
+- Build API: **npm run build --workspace @spk-magang/api**.
+- Build web: **npm run build --workspace @spk-magang/web**.
+- Clustering: **pytest services/clustering**.
+- CI GitHub Actions menjalankan validasi skema Prisma, generate client, build API/web, dan kompilasi Python.
+
+## Status implementasi
+
+Fondasi, skema/migrasi, autentikasi, hak akses, CRUD utama, perhitungan inti, alur pengajuan, dokumen privat, notifikasi, dan antarmuka peran telah dibuat. Repository belum boleh dianggap siap produksi sebelum workflow CI berhasil, seluruh pengujian integrasi dan penerimaan dijalankan, kebijakan deployment/backup ditetapkan, serta data mitra dan akun institusi dimasukkan dan diverifikasi oleh pihak berwenang.
