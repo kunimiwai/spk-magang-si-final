@@ -8,10 +8,10 @@ def test_health():
     assert client.get("/health").json()["status"] == "ok"
 
 
-def test_cluster_returns_assignments():
+def test_cluster_returns_assignments_and_k_evaluation():
     response = client.post("/cluster", json={
         "ids": ["a", "b", "c", "d"],
-        "records": [[1, 1], [1.2, 0.9], [9, 9], [9.2, 8.9]],
+        "records": [[1, 1, 2], [1.2, 0.9, 1.8], [9, 9, 8], [9.2, 8.9, 8.2]],
         "clusters": 2,
         "seed": 17,
     })
@@ -20,12 +20,13 @@ def test_cluster_returns_assignments():
     assert payload["status"] == "ok"
     assert len(payload["assignments"]) == 4
     assert payload["silhouette"] is not None
+    assert [item["clusters"] for item in payload["evaluation"]] == [1, 2, 3]
 
 
 def test_rejects_mismatched_ids():
     response = client.post("/cluster", json={
         "ids": ["a", "b"],
-        "records": [[1], [2], [3]],
+        "records": [[1, 2, 3], [2, 3, 4], [3, 4, 5]],
         "clusters": 2,
     })
     assert response.status_code == 422
@@ -34,7 +35,16 @@ def test_rejects_mismatched_ids():
 def test_rejects_inconsistent_dimensions():
     response = client.post("/cluster", json={
         "ids": ["a", "b", "c"],
-        "records": [[1], [2, 3], [4]],
+        "records": [[1, 2, 3], [2, 3], [4, 5, 6]],
+        "clusters": 2,
+    })
+    assert response.status_code == 422
+
+
+def test_rejects_scores_outside_scale():
+    response = client.post("/cluster", json={
+        "ids": ["a", "b", "c"],
+        "records": [[1, 2, 3], [2, 3, 4], [120, 5, 6]],
         "clusters": 2,
     })
     assert response.status_code == 422
