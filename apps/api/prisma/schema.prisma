@@ -138,6 +138,8 @@ model WeightVersion {
   createdAt   DateTime @default(now()) @map("created_at")
 
   weights CriterionWeight[]
+  createdBy User? @relation("WeightVersionCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  recommendationRuns RecommendationRun[]
 
   @@map("weight_versions")
 }
@@ -192,6 +194,8 @@ model RecommendationRun {
   inputSnapshot   Json
   createdAt       DateTime @default(now()) @map("created_at")
 
+  student User @relation("StudentRecommendations", fields: [studentId], references: [id], onDelete: Restrict)
+  weightVersion WeightVersion? @relation(fields: [weightVersionId], references: [id], onDelete: Restrict)
   results RecommendationResult[]
 
   @@index([studentId, createdAt])
