@@ -7,10 +7,13 @@ RUN npm install
 COPY apps/web ./apps/web
 RUN npm run build --workspace @spk-magang/web
 
+FROM build AS runtime-deps
+RUN npm prune --omit=dev
+
 FROM node:22-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
-COPY --from=build /app/node_modules ./node_modules
+COPY --from=runtime-deps /app/node_modules ./node_modules
 COPY --from=build /app/apps/web ./apps/web
 WORKDIR /app/apps/web
 EXPOSE 3000
