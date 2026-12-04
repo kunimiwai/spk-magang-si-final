@@ -81,7 +81,7 @@ export class RecommendationsService {
     const run = await this.prisma.recommendationRun.create({
       data: {
         studentId: userId,
-        weightVersionId: latestWeights?.id ?? "DEFAULT",
+        weightVersionId: latestWeights?.id ?? null,
         inputSnapshot: {
           interest: student.interest,
           relevantGrade,
