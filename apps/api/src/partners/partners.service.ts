@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
-import { PrismaService } from "../prisma/prisma.service";\nimport { AuditService } from "../audit/audit.service";
+import { PrismaService } from "../prisma/prisma.service";
+import { AuditService } from "../audit/audit.service";
 
 type PartnerInput = {
   name?: string; category?: string; address?: string; distanceKm?: number;
