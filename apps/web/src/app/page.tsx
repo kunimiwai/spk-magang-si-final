@@ -99,7 +99,10 @@ export default function HomePage() {
     setBusy(true); setError(""); setNotice("");
     try {
       await fn(); setNotice(success);
-      if (user?.role === "ADMIN") await loadAdmin();
+      if (user?.role === "ADMIN") {
+        await loadAdmin();
+        if (page === "Data Tempat Magang") setCluster(null);
+      }
       if (user?.role === "MAHASISWA") await loadStudent();
       if (user?.role === "DPM") await loadDpm();
       if (user) setNotifications(await api<any>("notifications"));
