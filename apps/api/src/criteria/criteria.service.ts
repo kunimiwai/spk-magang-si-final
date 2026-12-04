@@ -24,8 +24,12 @@ export class CriteriaService {
   }
 
   async createWeightVersion(input: { description?: string; weights: { code: string; weight: number }[] }, actorId: string) {
+    const requiredCodes = ["bidang", "nilai", "jarak"];
     if (new Set(input.weights.map(w => w.code)).size !== input.weights.length) {
       throw new BadRequestException("Kode kriteria tidak boleh duplikat");
+    }
+    if (input.weights.length !== requiredCodes.length || requiredCodes.some(code => !input.weights.some(weight => weight.code === code))) {
+      throw new BadRequestException("Bobot harus mencakup kriteria bidang, nilai, dan jarak");
     }
     if (input.weights.some(w => !Number.isFinite(w.weight) || w.weight < 0)) {
       throw new BadRequestException("Bobot harus bernilai non-negatif");
