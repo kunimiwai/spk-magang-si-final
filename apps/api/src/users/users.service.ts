@@ -19,6 +19,12 @@ export class UsersService {
   }, actorId: string) {
     const email = input.email.trim().toLowerCase();
     if (await this.prisma.user.findUnique({ where: { email } })) throw new ConflictException("Email sudah digunakan");
+    if (input.role === UserRole.MAHASISWA && input.nim && await this.prisma.studentProfile.findUnique({ where: { nim: input.nim } })) {
+      throw new ConflictException("NIM sudah terdaftar");
+    }
+    if (input.role === UserRole.DPM && input.nidn && await this.prisma.dpmProfile.findUnique({ where: { nidn: input.nidn } })) {
+      throw new ConflictException("NIDN sudah terdaftar");
+    }
     if (input.role === UserRole.MAHASISWA && (!input.nim || !["DTA", "PSI", "SIA"].includes(input.interest ?? "") || !input.entryYear)) {
       throw new BadRequestException("Profil mahasiswa memerlukan NIM, peminatan DTA/PSI/SIA, dan tahun masuk");
     }
