@@ -40,6 +40,27 @@ export class UsersService {
     return created;
   }
 
+  async updateAccount(id: string, input: { name?: string; email?: string; password?: string }, actorId: string) {
+    const existing = await this.prisma.user.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException("Akun tidak ditemukan");
+    const email = input.email?.trim().toLowerCase();
+    if (email && email !== existing.email) {
+      const duplicate = await this.prisma.user.findUnique({ where: { email } });
+      if (duplicate) throw new ConflictException("Email sudah digunakan");
+    }
+    const updated = await this.prisma.user.update({
+      where: { id },
+      data: {
+        name: input.name?.trim(),
+        email,
+        passwordHash: input.password ? this.hashPassword(input.password) : undefined,
+      },
+      select: { id: true, name: true, email: true, role: true, isActive: true },
+    });
+    await this.audit.record(actorId, "USER_UPDATED", "user", id, { changedName: Boolean(input.name), changedEmail: Boolean(email), changedPassword: Boolean(input.password) });
+    return updated;
+  }
+
   async listAccounts(page = 1) {
     const take = 50;
     const safePage = Math.max(1, page);
