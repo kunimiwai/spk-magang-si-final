@@ -1,12 +1,14 @@
 import { BadGatewayException, Injectable, UnprocessableEntityException } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { createHash } from "node:crypto";
 import { PrismaService } from "../prisma/prisma.service";
+import { AuditService } from "../audit/audit.service";
 
 @Injectable()
 export class ClusteringService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
 
-  async run(clusterCount = 3, seed = 42) {
+  async run(clusterCount: number, actorId: string) {
     const partners = await this.prisma.partner.findMany({
       where: { isActive: true, scoreDta: { not: null }, scorePsi: { not: null }, scoreSia: { not: null } },
       orderBy: { id: "asc" },
@@ -15,14 +17,15 @@ export class ClusteringService {
     if (partners.length < 2 || clusterCount >= partners.length) {
       throw new UnprocessableEntityException("Jumlah mitra berskor tidak mencukupi untuk jumlah klaster yang diminta");
     }
-    const snapshot = partners.map(p => ({
-      id: p.id,
-      values: [Number(p.scoreDta), Number(p.scorePsi), Number(p.scoreSia)],
+    const snapshot = partners.map(partner => ({
+      id: partner.id,
+      values: [Number(partner.scoreDta), Number(partner.scorePsi), Number(partner.scoreSia)],
     }));
     const inputVersion = createHash("sha256").update(JSON.stringify(snapshot)).digest("hex");
     const baseUrl = process.env.CLUSTERING_URL ?? "http://localhost:8000";
     let result: {
-      inertia: number; silhouette: number | null;
+      inertia: number;
+      silhouette: number | null;
       assignments: { id: string; cluster: number; interest: string }[];
       parameters: Record<string, unknown>;
     };
@@ -31,10 +34,10 @@ export class ClusteringService {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          ids: snapshot.map(x => x.id),
-          records: snapshot.map(x => x.values),
+          ids: snapshot.map(item => item.id),
+          records: snapshot.map(item => item.values),
           clusters: clusterCount,
-          seed,
+          seed: 42,
         }),
         signal: AbortSignal.timeout(15000),
       });
@@ -48,15 +51,27 @@ export class ClusteringService {
     }
     const run = await this.prisma.clusterRun.create({
       data: {
-        clusterCount, seed, sse: result.inertia, silhouette: result.silhouette,
-        inputVersion, status: "SUCCESS", parameters: result.parameters as object,
+        clusterCount,
+        seed: 42,
+        sse: result.inertia,
+        silhouette: result.silhouette,
+        inputVersion,
+        status: "SUCCESS",
+        parameters: result.parameters as Prisma.InputJsonValue,
       },
     });
     await this.prisma.clusterResult.createMany({
-      data: result.assignments.map(a => ({
-        runId: run.id, partnerId: a.id, clusterNo: a.cluster,
-        clusterLabel: a.interest,
+      data: result.assignments.map(assignment => ({
+        runId: run.id,
+        partnerId: assignment.id,
+        clusterNo: assignment.cluster,
+        clusterLabel: assignment.interest,
       })),
+    });
+    await this.audit.record(actorId, "KMEANS_RUN_CREATED", "cluster_run", run.id, {
+      clusterCount,
+      inputVersion,
+      partnerCount: partners.length,
     });
     return { run, assignments: result.assignments };
   }
