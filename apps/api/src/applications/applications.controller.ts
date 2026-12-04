@@ -35,24 +35,26 @@ export class ApplicationsController {
 
   @Post(":id/review")
   @Roles(UserRole.ADMIN)
-  review(@Param("id") id: string, @Body() body: ReviewDto) {
-    return this.applications.review(id, body.status, body.note);
+  review(@Req() request: AuthenticatedRequest, @Param("id") id: string, @Body() body: ReviewDto) {
+    return this.applications.review(id, body.status, request.user!.sub, body.note);
   }
 
   @Post(":id/forward")
   @Roles(UserRole.ADMIN)
-  forward(@Param("id") id: string) { return this.applications.forward(id); }
+  forward(@Req() request: AuthenticatedRequest, @Param("id") id: string) {
+    return this.applications.forward(id, request.user!.sub);
+  }
 
   @Post(":id/partner-decision")
   @Roles(UserRole.ADMIN)
-  decision(@Param("id") id: string, @Body() body: DecisionDto) {
-    return this.applications.partnerDecision(id, body.decision, body.note);
+  decision(@Req() request: AuthenticatedRequest, @Param("id") id: string, @Body() body: DecisionDto) {
+    return this.applications.partnerDecision(id, body.decision, request.user!.sub, body.note);
   }
 
   @Post(":id/assign-dpm")
   @Roles(UserRole.ADMIN)
-  assign(@Param("id") id: string, @Body() body: AssignDpmDto) {
-    return this.applications.assignDpm(id, body.dpmUserId);
+  assign(@Req() request: AuthenticatedRequest, @Param("id") id: string, @Body() body: AssignDpmDto) {
+    return this.applications.assignDpm(id, body.dpmUserId, request.user!.sub);
   }
 
   @Post(":id/guidance-notes")
