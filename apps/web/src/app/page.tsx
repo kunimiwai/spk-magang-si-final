@@ -41,7 +41,7 @@ export default function HomePage() {
   const [busy, setBusy] = useState(false);
   const [students, setStudents] = useState<AnyRow[]>([]);
   const [partners, setPartners] = useState<AnyRow[]>([]);
-  const [applications, setApplications] = useState<AnyRow[]>([]);
+  const [applications, setApplications] = useState<AnyRow[]>([]);\n  const [notifications, setNotifications] = useState<AnyRow[]>([]);\n  const [showNotifications, setShowNotifications] = useState(false);
   const [accounts, setAccounts] = useState<AnyRow[]>([]);
   const [criteria, setCriteria] = useState<AnyRow | null>(null);
   const [profile, setProfile] = useState<AnyRow | null>(null);
@@ -109,7 +109,7 @@ export default function HomePage() {
     } catch (e) { setError(e instanceof Error ? e.message : "Login gagal"); }
     finally { setBusy(false); }
   };
-  const logout = async () => {
+  const markAllNotificationsRead = async () => {\n    await act(() => api("notifications/read-all", { method: "PATCH" }), "Notifikasi ditandai telah dibaca.");\n    setNotifications(await api<any>("notifications"));\n  };\n  const markNotificationRead = async (id: string) => {\n    await api("notifications/" + id + "/read", { method: "PATCH" });\n    setNotifications(await api<any>("notifications"));\n  };\n  const logout = async () => {
     await fetch("/api/logout", { method: "POST" }); setUser(null); setPage("Dashboard"); setNotice("Anda telah keluar.");
   };
   const download = async (id: string) => {
@@ -203,7 +203,7 @@ export default function HomePage() {
     <footer>Capstone Project Sistem Informasi · UIN Raden Fatah Palembang · Tahun Ajaran 2026/2027</footer>
   </main>;
 
-  return <div className="app-shell"><aside className="sidebar"><div className="logo">UIN<small>RADEN FATAH<br/>PALEMBANG</small></div><h2>SPK Magang SI</h2><p>Rekomendasi Tempat Magang Berdasarkan Peminatan</p><div className="nav-label">{user.role==="ADMIN"?"Menu Admin/Prodi":user.role==="MAHASISWA"?"Menu Mahasiswa":"Menu DPM"}</div>{nav.map(item=><button key={item} className={page===item?"nav active":"nav"} onClick={()=>setPage(item)}>{item}</button>)}<div className="sidebar-foot">Capstone Project<br/>Sistem Informasi UIN Raden Fatah Palembang</div></aside><main className="main"><header className="topbar"><div><b>{page}</b><small>Sistem Pendukung Keputusan Rekomendasi Tempat Magang</small></div><div className="user-menu"><span>{user.name||user.email}</span><Btn secondary onClick={logout}>Keluar</Btn></div></header><section className="page-banner"><h1>{page}</h1><p>Sistem Informasi · UIN Raden Fatah Palembang</p></section><section className="content">{error&&<div className="alert error">{error}</div>}{notice&&<div className="alert success">{notice}</div>}{content()}</section></main></div>;
+  return <div className="app-shell"><aside className="sidebar"><div className="logo">UIN<small>RADEN FATAH<br/>PALEMBANG</small></div><h2>SPK Magang SI</h2><p>Rekomendasi Tempat Magang Berdasarkan Peminatan</p><div className="nav-label">{user.role==="ADMIN"?"Menu Admin/Prodi":user.role==="MAHASISWA"?"Menu Mahasiswa":"Menu DPM"}</div>{nav.map(item=><button key={item} className={page===item?"nav active":"nav"} onClick={()=>setPage(item)}>{item}</button>)}<div className="sidebar-foot">Capstone Project<br/>Sistem Informasi UIN Raden Fatah Palembang</div></aside><main className="main"><header className="topbar"><div><b>{page}</b><small>Sistem Pendukung Keputusan Rekomendasi Tempat Magang</small></div><div className="user-menu"><button className="bell" onClick={()=>setShowNotifications(!showNotifications)}>🔔 {notifications.filter(n=>!n.readAt).length ? "(" + notifications.filter(n=>!n.readAt).length + ")" : ""}</button>{showNotifications&&<div className="notification-menu"><div className="notification-head"><b>Notifikasi</b><button onClick={markAllNotificationsRead}>Tandai dibaca</button></div>{notifications.length?notifications.slice(0,10).map(n=><button className={n.readAt?"notification":"notification unread"} key={n.id} onClick={()=>markNotificationRead(n.id)}>{n.message}<small>{new Date(n.createdAt).toLocaleString("id-ID")}</small></button>):<p className="muted">Belum ada notifikasi.</p>}</div>}<span>{user.name||user.email}</span><Btn secondary onClick={logout}>Keluar</Btn></div></header><section className="page-banner"><h1>{page}</h1><p>Sistem Informasi · UIN Raden Fatah Palembang</p></section><section className="content">{error&&<div className="alert error">{error}</div>}{notice&&<div className="alert success">{notice}</div>}{content()}</section></main></div>;
 }
 
 function Table({ headers, children }: { headers: string[]; children: React.ReactNode }) {
