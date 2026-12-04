@@ -87,7 +87,7 @@ Skor akhir merupakan penjumlahan nilai normalisasi yang dikalikan bobot aktif. R
 - API: **npm test --workspace @spk-magang/api**.
 - Build API: **npm run build --workspace @spk-magang/api**.
 - Build web: **npm run build --workspace @spk-magang/web**.
-- Clustering: **pytest services/clustering**.
+- Clustering: pasang dependensi uji dengan **python -m pip install -r services/clustering/requirements-dev.txt**, lalu jalankan **pytest services/clustering**.
 - CI GitHub Actions menjalankan validasi skema Prisma, generate client, build API/web, dan kompilasi Python.
 
 ## Status implementasi
