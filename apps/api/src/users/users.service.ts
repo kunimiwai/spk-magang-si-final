@@ -1,11 +1,11 @@
 import { ConflictException, Injectable, BadRequestException } from "@nestjs/common";
 import { UserRole } from "@prisma/client";
 import { randomBytes, scryptSync } from "node:crypto";
-import { PrismaService } from "../prisma/prisma.service";
+import { PrismaService } from "../prisma/prisma.service";\nimport { AuditService } from "../audit/audit.service";
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
 
   private hashPassword(password: string): string {
     const salt = randomBytes(16).toString("hex");
@@ -24,7 +24,7 @@ export class UsersService {
     if (input.role === UserRole.DPM && !input.nidn) {
       throw new BadRequestException("Profil DPM memerlukan NIDN");
     }
-    return this.prisma.user.create({
+    const created = await this.prisma.user.create({
       data: {
         name: input.name.trim(),
         email,
