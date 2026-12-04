@@ -49,7 +49,7 @@ export class ApplicationsService {
       include: {
         partner: { select: { id: true, name: true, address: true } },
         student: { select: { id: true, name: true, email: true } },
-        dpm: { select: { id: true, name: true } },
+        dpm: { select: { id: true, name: true, isActive: true } },
         notes: { include: { author: { select: { name: true } } }, orderBy: { createdAt: "desc" }, take: 10 },
       },
       orderBy: { createdAt: "desc" },
