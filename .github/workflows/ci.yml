@@ -40,7 +40,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install Node dependencies
-        run: npm install
+        run: npm install --no-audit --no-fund
       - name: Report dependency advisories
         run: |
           npm audit --json > npm-audit.json || true
