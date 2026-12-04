@@ -41,7 +41,9 @@ export default function HomePage() {
   const [busy, setBusy] = useState(false);
   const [students, setStudents] = useState<AnyRow[]>([]);
   const [partners, setPartners] = useState<AnyRow[]>([]);
-  const [applications, setApplications] = useState<AnyRow[]>([]);\n  const [notifications, setNotifications] = useState<AnyRow[]>([]);\n  const [showNotifications, setShowNotifications] = useState(false);
+  const [applications, setApplications] = useState<AnyRow[]>([]);
+  const [notifications, setNotifications] = useState<AnyRow[]>([]);
+  const [showNotifications, setShowNotifications] = useState(false);
   const [accounts, setAccounts] = useState<AnyRow[]>([]);
   const [criteria, setCriteria] = useState<AnyRow | null>(null);
   const [profile, setProfile] = useState<AnyRow | null>(null);
@@ -109,7 +111,15 @@ export default function HomePage() {
     } catch (e) { setError(e instanceof Error ? e.message : "Login gagal"); }
     finally { setBusy(false); }
   };
-  const markAllNotificationsRead = async () => {\n    await act(() => api("notifications/read-all", { method: "PATCH" }), "Notifikasi ditandai telah dibaca.");\n    setNotifications(await api<any>("notifications"));\n  };\n  const markNotificationRead = async (id: string) => {\n    await api("notifications/" + id + "/read", { method: "PATCH" });\n    setNotifications(await api<any>("notifications"));\n  };\n  const logout = async () => {
+  const markAllNotificationsRead = async () => {
+    await act(() => api("notifications/read-all", { method: "PATCH" }), "Notifikasi ditandai telah dibaca.");
+    setNotifications(await api<any>("notifications"));
+  };
+  const markNotificationRead = async (id: string) => {
+    await api("notifications/" + id + "/read", { method: "PATCH" });
+    setNotifications(await api<any>("notifications"));
+  };
+  const logout = async () => {
     await fetch("/api/logout", { method: "POST" }); setUser(null); setPage("Dashboard"); setNotice("Anda telah keluar.");
   };
   const download = async (id: string) => {
