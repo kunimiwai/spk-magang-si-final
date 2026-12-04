@@ -53,13 +53,13 @@ export class UsersController {
   }
 
   @Get("students")
-  @Roles(UserRole.ADMIN, UserRole.DPM)
+  @Roles(UserRole.ADMIN)
   listStudents(@Query("page", new ParseIntPipe({ optional: true })) page = 1) {
     return this.users.listStudents(page);
   }
 
   @Get("students/:id")
-  @Roles(UserRole.ADMIN, UserRole.DPM)
+  @Roles(UserRole.ADMIN)
   getStudent(@Param("id") id: string) {
     return this.users.getStudent(id);
   }
