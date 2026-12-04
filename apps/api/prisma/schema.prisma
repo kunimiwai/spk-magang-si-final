@@ -56,7 +56,9 @@ model User {
   assignedCases  Application[] @relation("ApplicationDpm")
   guidanceNotes  GuidanceNote[] @relation("GuidanceAuthor")
   notifications  Notification[]
-  auditEvents    AuditLog[]\n  createdWeightVersions WeightVersion[] @relation("WeightVersionCreator")\n  recommendationRuns RecommendationRun[] @relation("StudentRecommendations")
+  auditEvents    AuditLog[]
+  createdWeightVersions WeightVersion[] @relation("WeightVersionCreator")
+  recommendationRuns RecommendationRun[] @relation("StudentRecommendations")
 
   @@map("users")
 }
