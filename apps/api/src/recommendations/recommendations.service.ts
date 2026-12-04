@@ -8,6 +8,20 @@ import { calculateRelevantGrade } from "../students/student-subjects";
 export class RecommendationsService {
   constructor(private readonly prisma: PrismaService) {}
 
+  async forAllStudents() {
+    const profiles = await this.prisma.studentProfile.findMany({
+      where: { relevantGrades: { not: null } },
+      select: { userId: true, nim: true, interest: true },
+      orderBy: { nim: "asc" },
+    });
+    const results = await Promise.all(profiles.map(async profile => ({
+      nim: profile.nim,
+      interest: profile.interest,
+      result: await this.forStudent(profile.userId),
+    })));
+    return { total: results.length, results };
+  }
+
   async forStudent(userId: string) {
     const student = await this.prisma.studentProfile.findUnique({ where: { userId } });
     if (!student) throw new BadRequestException("Profil mahasiswa belum lengkap");
