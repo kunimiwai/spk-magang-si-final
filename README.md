@@ -40,11 +40,11 @@ Persyaratan: Docker Desktop dengan Docker Compose.
 
 4. Buat kriteria dan bobot awal sesuai prototipe:
 
-    docker compose exec api npm run db:seed-reference
+    docker compose run --rm migrate npx tsx apps/api/prisma/seed-reference.ts
 
 5. Buat akun Admin pertama menggunakan **BOOTSTRAP_ADMIN_EMAIL** dan **BOOTSTRAP_ADMIN_PASSWORD** pada .env:
 
-    docker compose exec api npm run db:seed
+    docker compose run --rm migrate npx tsx apps/api/prisma/seed.ts
 
 6. Buka **http://localhost:3000** dan masuk menggunakan kredensial Admin dari .env.
 
