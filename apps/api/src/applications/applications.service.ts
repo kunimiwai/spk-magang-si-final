@@ -2,7 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException 
 import { ApplicationStatus, PartnerAvailability, UserRole } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import type { AuthPrincipal } from "../auth/auth.types";
-import { NotificationsService } from "../notifications/notifications.service";
+import { NotificationsService } from "../notifications/notifications.service";\nimport { AuditService } from "../audit/audit.service";
 
 const ACTIVE_STATUSES: ApplicationStatus[] = [
   ApplicationStatus.MENUNGGU_PEMERIKSAAN, ApplicationStatus.PERLU_PERBAIKAN,
@@ -53,7 +53,7 @@ export class ApplicationsService {
     });
   }
 
-  async review(id: string, status: ApplicationStatus, note?: string) {
+  async review(id: string, status: ApplicationStatus, actorId: string, note?: string) {
     const current = await this.prisma.application.findUnique({ where: { id }, include: { partner: true } });
     if (!current) throw new NotFoundException("Pengajuan tidak ditemukan");
     if (current.status !== ApplicationStatus.MENUNGGU_PEMERIKSAAN &&
@@ -87,7 +87,7 @@ export class ApplicationsService {
     return updated;
   }
 
-  async partnerDecision(id: string, decision: "DITERIMA" | "DITOLAK", note?: string) {
+  async partnerDecision(id: string, decision: "DITERIMA" | "DITOLAK", actorId: string, note?: string) {
     const current = await this.prisma.application.findUnique({ where: { id }, include: { partner: true } });
     if (!current) throw new NotFoundException("Pengajuan tidak ditemukan");
     if (current.status !== ApplicationStatus.DITERUSKAN) {
