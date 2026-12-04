@@ -37,6 +37,10 @@ jobs:
           python-version: "3.12"
       - name: Install Node dependencies
         run: npm install
+      - name: Report dependency advisories
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e "const a=require('./npm-audit.json'); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(name, v.severity, JSON.stringify(v.fixAvailable));"
       - name: Validate Prisma schema
         env:
           DATABASE_URL: mysql://spk_app:ci-app-password@127.0.0.1:3306/spk_magang_si
@@ -58,3 +62,11 @@ jobs:
       - name: Test clustering service
         working-directory: services/clustering
         run: pytest -q
+      - name: Validate Docker Compose configuration
+        env:
+          MYSQL_PASSWORD: ci-app-password
+          MYSQL_ROOT_PASSWORD: ci-root-password
+          JWT_ACCESS_SECRET: ci-secret-with-more-than-64-characters-for-testing-only
+          BOOTSTRAP_ADMIN_EMAIL: ci-admin@example.invalid
+          BOOTSTRAP_ADMIN_PASSWORD: ci-bootstrap-password-with-at-least-16-characters
+        run: docker compose config --quiet
