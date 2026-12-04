@@ -82,7 +82,7 @@ export default function HomePage() {
     let live = true;
     api<any>("auth/me").then(async principal => {
       if (!live) return;
-      const next = { ...principal, name: principal.email.split("@")[0] } as User;
+      const next = { ...principal, name: principal.name ?? principal.email.split("@")[0] } as User;
       setUser(next);
       setPage(next.role === "ADMIN" ? "Dashboard" : next.role === "MAHASISWA" ? "Rekomendasi" : "Mahasiswa Bimbingan");
     }).catch(() => {}).finally(() => { if (live) setBoot(false); });
