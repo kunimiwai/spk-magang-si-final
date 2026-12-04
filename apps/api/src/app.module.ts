@@ -8,6 +8,7 @@ import { AlgorithmsModule } from "./algorithms/algorithms.module";
 import { ApplicationsModule } from "./applications/applications.module";
 import { StudentsModule } from "./students/students.module";
 import { RecommendationsModule } from "./recommendations/recommendations.module";
+import { CriteriaModule } from "./criteria/criteria.module";
 
-@Module({ imports: [PrismaModule, AuthModule, PartnersModule, UsersModule, AlgorithmsModule, ApplicationsModule, StudentsModule, RecommendationsModule], controllers: [HealthController] })
+@Module({ imports: [PrismaModule, AuthModule, PartnersModule, UsersModule, AlgorithmsModule, ApplicationsModule, StudentsModule, RecommendationsModule, CriteriaModule], controllers: [HealthController] })
 export class AppModule {}
