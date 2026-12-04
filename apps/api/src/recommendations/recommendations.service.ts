@@ -9,11 +9,11 @@ export class RecommendationsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async forAllStudents() {
-    const profiles = await this.prisma.studentProfile.findMany({
-      where: { relevantGrades: { not: null } },
-      select: { userId: true, nim: true, interest: true },
+    const allProfiles = await this.prisma.studentProfile.findMany({
+      select: { userId: true, nim: true, interest: true, relevantGrades: true },
       orderBy: { nim: "asc" },
     });
+    const profiles = allProfiles.filter(profile => profile.relevantGrades !== null);
     const results = await Promise.all(profiles.map(async profile => ({
       nim: profile.nim,
       interest: profile.interest,
