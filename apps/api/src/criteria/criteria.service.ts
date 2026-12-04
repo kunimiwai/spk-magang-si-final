@@ -1,10 +1,10 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
 import { CriterionType } from "@prisma/client";
-import { PrismaService } from "../prisma/prisma.service";
+import { PrismaService } from "../prisma/prisma.service";\nimport { AuditService } from "../audit/audit.service";
 
 @Injectable()
 export class CriteriaService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
 
   async list() {
     const [criteria, active] = await Promise.all([
@@ -37,7 +37,7 @@ export class CriteriaService {
     });
     if (criteria.length !== input.weights.length) throw new BadRequestException("Seluruh kriteria harus terdaftar dan aktif");
     const latest = await this.prisma.weightVersion.findFirst({ orderBy: { version: "desc" } });
-    return this.prisma.weightVersion.create({
+    const created = await this.prisma.weightVersion.create({
       data: {
         version: (latest?.version ?? 0) + 1,
         description: input.description?.trim() || "Pembaruan bobot",
