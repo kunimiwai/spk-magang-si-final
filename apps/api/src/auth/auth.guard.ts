@@ -3,7 +3,7 @@ import type { Request } from "express";
 import { AuthService } from "./auth.service";
 import { PrismaService } from "../prisma/prisma.service";
 
-export type AuthenticatedRequest = Request & { user?: ReturnType<AuthService["verify"]> };
+export type AuthenticatedRequest = Request & { user?: ReturnType<AuthService["verify"]> & { name?: string } };
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -15,11 +15,11 @@ export class AuthGuard implements CanActivate {
     if (!header?.startsWith("Bearer ")) throw new UnauthorizedException();
     const principal = this.auth.verify(header.slice(7));
     const activeUser = await this.prisma.user.findFirst({
-      where: { id: principal.sub, email: principal.email, isActive: true },
-      select: { id: true },
+      where: { id: principal.sub, isActive: true },
+      select: { id: true, name: true, email: true, role: true },
     });
     if (!activeUser) throw new UnauthorizedException();
-    request.user = principal;
+    request.user = { ...principal, name: activeUser.name, email: activeUser.email, role: activeUser.role };
     return true;
   }
 }
