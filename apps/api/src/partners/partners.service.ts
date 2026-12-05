@@ -21,7 +21,7 @@ export class PartnersService {
     if (!input.name.trim()) throw new BadRequestException("Nama mitra wajib diisi");
     if (!input.address.trim()) throw new BadRequestException("Alamat wajib diisi; gunakan 'Belum terverifikasi' jika alamat belum diketahui");
     if (!Number.isFinite(input.distanceKm) || input.distanceKm <= 0) throw new BadRequestException("Jarak harus lebih dari 0 km");
-    if (!Number.isFinite(input.minimumGrade) || input.minimumGrade < 0 || input.minimumGrade > 100) throw new BadRequestException("Nilai minimum harus berada pada rentang 0 sampai 100");
+    if (!Number.isFinite(input.minimumGrade) || input.minimumGrade <= 0 || input.minimumGrade > 100) throw new BadRequestException("Nilai minimum harus lebih dari 0 dan maksimal 100");
     for (const [label, value] of [["DTA", input.scoreDta], ["PSI", input.scorePsi], ["SIA", input.scoreSia]] as const) {
       if (!Number.isFinite(value) || value < 0 || value > 100) throw new BadRequestException("Skor " + label + " harus berada pada rentang 0 sampai 100");
     }
