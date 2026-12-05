@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Post, Req, UseGuards } from "@nestjs/common";
-import { IsEmail, IsString, MinLength } from "class-validator";
+import { IsEmail, IsString, MaxLength, MinLength } from "class-validator";
 import { AuthService } from "./auth.service";
-import { AuthGuard, type AuthenticatedRequest } from "./auth.guard";
+import { AuthGuard, type AuthenticatedRequest } from "./auth.guard";\nimport type { Request } from "express";
 
 class LoginDto {
   @IsEmail() email!: string;
