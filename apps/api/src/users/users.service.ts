@@ -210,7 +210,11 @@ export class UsersService {
     if (id === actorId) throw new BadRequestException("Akun sendiri tidak dapat dinonaktifkan");
     const user = await this.prisma.user.findUnique({ where: { id } });
     if (!user) throw new NotFoundException("Akun tidak ditemukan");
-    if (user.role === UserRole.DPM) {\n      const assigned = await this.prisma.application.count({ where: { dpmUserId: id } });\n      if (assigned > 0) throw new BadRequestException("DPM masih memiliki mahasiswa bimbingan; alihkan penugasan sebelum menonaktifkan akun");\n    }\n    if (user.role === UserRole.ADMIN) {
+    if (user.role === UserRole.DPM) {
+      const assigned = await this.prisma.application.count({ where: { dpmUserId: id } });
+      if (assigned > 0) throw new BadRequestException("DPM masih memiliki mahasiswa bimbingan; alihkan penugasan sebelum menonaktifkan akun");
+    }
+    if (user.role === UserRole.ADMIN) {
       const activeAdmins = await this.prisma.user.count({ where: { role: UserRole.ADMIN, isActive: true } });
       if (activeAdmins <= 1) throw new BadRequestException("Admin aktif terakhir tidak dapat dinonaktifkan");
     }
