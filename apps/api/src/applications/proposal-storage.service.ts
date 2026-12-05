@@ -7,6 +7,17 @@ import { ApplicationStatus, UserRole } from "@prisma/client";
 import type { AuthPrincipal } from "../auth/auth.types";
 import { PrismaService } from "../prisma/prisma.service";
 
+const DOCUMENT_TYPES: Record<string, { extension: string; signature: (bytes: Buffer) => boolean }> = {
+  "application/pdf": {
+    extension: ".pdf",
+    signature: bytes => bytes.length >= 5 && bytes.subarray(0, 5).toString("ascii") === "%PDF-",
+  },
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {
+    extension: ".docx",
+    signature: bytes => bytes.length >= 4 && bytes.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04])),
+  },
+};
+
 @Injectable()
 export class ProposalStorageService {
   constructor(private readonly prisma: PrismaService) {}
@@ -16,8 +27,9 @@ export class ProposalStorageService {
   }
 
   async upload(user: AuthPrincipal, applicationId: string, file?: Express.Multer.File) {
-    if (!file || file.size > 10 * 1024 * 1024 || file.mimetype !== "application/pdf" || file.buffer.length < 5 || file.buffer.subarray(0, 5).toString("ascii") !== "%PDF-") {
-      throw new BadRequestException("Berkas harus berupa PDF yang valid");
+    const type = file ? DOCUMENT_TYPES[file.mimetype] : undefined;
+    if (!file || file.size > 10 * 1024 * 1024 || !type || !type.signature(file.buffer)) {
+      throw new BadRequestException("Proposal harus berupa PDF atau DOCX valid, maksimal 10 MB");
     }
     const application = await this.prisma.application.findUnique({ where: { id: applicationId } });
     if (!application) throw new NotFoundException("Pengajuan tidak ditemukan");
@@ -25,7 +37,7 @@ export class ProposalStorageService {
     if (application.status !== ApplicationStatus.MENUNGGU_PEMERIKSAAN && application.status !== ApplicationStatus.PERLU_PERBAIKAN) {
       throw new BadRequestException("Proposal tidak dapat diubah pada tahap ini");
     }
-    const key = "proposal-" + randomUUID() + ".pdf";
+    const key = "proposal-" + randomUUID() + type.extension;
     const root = this.root();
     await mkdir(root, { recursive: true });
     await writeFile(join(root, key), file.buffer, { flag: "wx", mode: 0o600 });
@@ -40,7 +52,11 @@ export class ProposalStorageService {
       (user.role === UserRole.DPM && application.dpmUserId === user.sub);
     if (!permitted) throw new ForbiddenException();
     const key = application.proposalPath;
-    if (!/^proposal-[a-f0-9-]+\.pdf$/.test(key)) throw new NotFoundException("Referensi dokumen tidak valid");
-    return { stream: createReadStream(join(this.root(), key)), filename: "proposal-" + application.id + ".pdf" };
+    if (!/^proposal-[a-f0-9-]+\.(pdf|docx)$/.test(key)) throw new NotFoundException("Referensi dokumen tidak valid");
+    const extension = key.endsWith(".docx") ? ".docx" : ".pdf";
+    const type = extension === ".pdf"
+      ? "application/pdf"
+      : "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    return { stream: createReadStream(join(this.root(), key)), type, filename: "proposal-" + application.id + extension };
   }
 }
