@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { Prisma, UserRole } from "@prisma/client";
 import { randomBytes, scryptSync } from "node:crypto";
 import xlsx from "node-xlsx";
+import { calculateRelevantGrade } from "../students/student-subjects";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
 
@@ -237,7 +238,13 @@ export class UsersService {
       }),
       this.prisma.studentProfile.count(),
     ]);
-    return { items, page: safePage, pageSize: take, total };
+    const enriched = items.map(profile => ({
+      ...profile,
+      relevantGrade: profile.relevantGrades
+        ? calculateRelevantGrade(profile.relevantGrades as Record<string, number>)
+        : null,
+    }));
+    return { items: enriched, page: safePage, pageSize: take, total };
   }
 
   async getStudent(id: string) {
