@@ -114,7 +114,6 @@ export class UsersService {
     if (input.role === UserRole.MAHASISWA && (!input.nim || !/^\d{8,14}$/.test(input.nim) || !["DTA", "PSI", "SIA"].includes(input.interest ?? "") || !Number.isInteger(input.entryYear) || (input.entryYear ?? 0) < 2000 || (input.entryYear ?? 0) > 2099)) {
       throw new BadRequestException("Profil mahasiswa memerlukan NIM 8-14 digit, peminatan DTA/PSI/SIA, dan angkatan 2000-2099");
     }
-    if (input.role === UserRole.DPM && !input.nidn) throw new BadRequestException("Profil DPM memerlukan NIDN");
     const created = await this.prisma.user.create({
       data: {
         name: input.name.trim(),
