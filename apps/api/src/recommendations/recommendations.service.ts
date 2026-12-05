@@ -12,7 +12,7 @@ export class RecommendationsService {
   async forAllStudents() {
     const profiles = await this.prisma.studentProfile.findMany({
       where: { user: { is: { isActive: true } } },
-      select: { userId: true, nim: true, interest: true, relevantGrades: true },
+      select: { userId: true, nim: true, interest: true, relevantGrades: true, updatedAt: true },
       orderBy: { nim: "asc" },
     });
     const graded = profiles.filter(profile =>
@@ -27,6 +27,7 @@ export class RecommendationsService {
       const batch = await Promise.all(graded.slice(offset, offset + 10).map(async profile => ({
         nim: profile.nim,
         interest: profile.interest,
+        updatedAt: profile.updatedAt,
         result: await this.forStudent(profile.userId),
       })));
       results.push(...batch);
