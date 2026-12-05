@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { UserRole } from "@prisma/client";
 import { randomBytes, scryptSync } from "node:crypto";
+import xlsx from "node-xlsx";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
 
@@ -11,6 +12,87 @@ export class UsersService {
   private hashPassword(password: string): string {
     const salt = randomBytes(16).toString("hex");
     return "scrypt$" + salt + "$" + scryptSync(password, salt, 64).toString("hex");
+  }
+
+  async importStudents(file: Express.Multer.File | undefined, actorId: string) {
+    if (!file) throw new BadRequestException("Pilih berkas Excel atau CSV terlebih dahulu");
+    if (file.size > 5 * 1024 * 1024) throw new BadRequestException("Ukuran berkas maksimal 5 MB");
+    const extension = file.originalname.toLowerCase().split(".").pop();
+    if (!["xlsx", "xls", "csv"].includes(extension ?? "")) {
+      throw new BadRequestException("Format berkas harus XLSX, XLS, atau CSV");
+    }
+
+    let rows: unknown[][];
+    try {
+      const sheets = xlsx.parse(file.buffer);
+      rows = sheets[0]?.data ?? [];
+    } catch {
+      throw new BadRequestException("Berkas tidak dapat dibaca. Periksa format dan isi file");
+    }
+    if (rows.length < 2) throw new BadRequestException("File kosong atau hanya berisi judul kolom");
+    if (rows.length > 501) throw new BadRequestException("Maksimal 500 baris data mahasiswa per impor");
+
+    const normalizeHeader = (value: unknown) => String(value ?? "").trim().toLowerCase().replace(/[\\s_]+/g, "");
+    const headers = rows[0].map(normalizeHeader);
+    const required = ["nim", "nama", "angkatan", "peminatan"];
+    if (required.some(key => !headers.includes(key))) {
+      throw new BadRequestException("Kolom wajib: nim, nama, angkatan, peminatan. Kolom email dan password bersifat opsional");
+    }
+
+    const credentials: { row: number; nim: string; email: string; temporaryPassword: string }[] = [];
+    const errors: string[] = [];
+    const seenNim = new Set<string>();
+    const seenEmail = new Set<string>();
+    let created = 0;
+
+    for (let index = 1; index < rows.length; index++) {
+      const cells = rows[index] ?? [];
+      const values: Record<string, string> = {};
+      headers.forEach((header, column) => {
+        if (header) values[header] = String(cells[column] ?? "").trim();
+      });
+      if (Object.values(values).every(value => !value)) continue;
+
+      const nim = (values.nim ?? "").replace(/\\.0+$/, "");
+      const name = values.nama ?? "";
+      const entryText = (values.angkatan ?? "").replace(/\\.0+$/, "");
+      const interest = (values.peminatan ?? "").toUpperCase();
+      const email = (values.email || (nim ? nim + "@spk.test" : "")).toLowerCase();
+      const suppliedPassword = values.password || values.katasandi || "";
+      const temporaryPassword = suppliedPassword ? "" : randomBytes(18).toString("base64url");
+      const password = suppliedPassword || temporaryPassword;
+      const problems: string[] = [];
+
+      if (!/^\\d{8,14}$/.test(nim)) problems.push("NIM harus 8 sampai 14 digit angka");
+      if (!name) problems.push("nama kosong");
+      if (!/^20\\d{2}$/.test(entryText)) problems.push("angkatan harus empat digit, contoh 2024");
+      if (!["DTA", "PSI", "SIA"].includes(interest)) problems.push("peminatan harus DTA, PSI, atau SIA");
+      if (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email)) problems.push("format email tidak valid");
+      if (password.length < 12) problems.push("kata sandi minimal 12 karakter");
+      if (seenNim.has(nim)) problems.push("NIM duplikat dalam file");
+      if (seenEmail.has(email)) problems.push("email duplikat dalam file");
+
+      if (problems.length) {
+        errors.push("Baris " + (index + 1) + ": " + problems.join(", "));
+        continue;
+      }
+
+      try {
+        await this.createAccount({
+          name, email, password, role: UserRole.MAHASISWA, nim,
+          interest, entryYear: Number(entryText),
+        }, actorId);
+        seenNim.add(nim);
+        seenEmail.add(email);
+        created++;
+        if (temporaryPassword) credentials.push({ row: index + 1, nim, email, temporaryPassword });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "gagal membuat akun";
+        errors.push("Baris " + (index + 1) + ": " + message);
+      }
+    }
+
+    return { created, failed: errors.length, errors: errors.slice(0, 100), credentials };
   }
 
   async createAccount(input: {
