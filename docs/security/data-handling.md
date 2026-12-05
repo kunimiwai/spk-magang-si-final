@@ -3,6 +3,7 @@
 - Jangan menyimpan password plaintext. Gunakan algoritma hash password adaptif dengan konfigurasi yang layak.
 - Jangan mengirim password, token, atau isi dokumen ke log.
 - Login dibatasi berdasarkan IP dan alamat email pada proses API tunggal; untuk deployment multi-replica, pindahkan penghitung percobaan ke penyimpanan bersama seperti Redis.
+- Dependensi transitif rentan pada rantai konfigurasi Prisma dipatok melalui npm overrides ke deepmerge-ts 8.0.1 dan effect 3.22.1. CI menjalankan audit dependensi produksi dan menggagalkan build bila masih ada temuan high.
 - Token akses berlaku satu jam, diverifikasi dengan HMAC, dan principal diperiksa kembali terhadap status akun aktif pada setiap request.
 - Dokumen proposal dan transkrip bersifat privat; simpan di storage privat, bukan direktori publik.
 - Unduhan/pratinjau dokumen harus melalui API yang memeriksa autentikasi, peran, dan hak akses terhadap mahasiswa/pengajuan.
