@@ -16,7 +16,7 @@ export class ProposalStorageService {
   }
 
   async upload(user: AuthPrincipal, applicationId: string, file?: Express.Multer.File) {
-    if (!file || file.buffer.length < 5 || file.buffer.subarray(0, 5).toString("ascii") !== "%PDF-") {
+    if (!file || file.size > 10 * 1024 * 1024 || file.mimetype !== "application/pdf" || file.buffer.length < 5 || file.buffer.subarray(0, 5).toString("ascii") !== "%PDF-") {
       throw new BadRequestException("Berkas harus berupa PDF yang valid");
     }
     const application = await this.prisma.application.findUnique({ where: { id: applicationId } });
