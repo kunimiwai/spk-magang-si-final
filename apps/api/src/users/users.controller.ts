@@ -10,8 +10,8 @@ import { UsersService } from "./users.service";
 
 class UpdateAccountDto {
   @IsOptional() @IsString() @MinLength(1) @MaxLength(150) name?: string;
-  @IsOptional() @IsEmail() email?: string;
-  @IsOptional() @IsString() @MinLength(12) password?: string;
+  @IsOptional() @IsEmail() @MaxLength(190) email?: string;
+  @IsOptional() @IsString() @MinLength(12) @MaxLength(128) password?: string;
   @IsOptional() @Matches(/^\d{8,14}$/) nim?: string;
   @IsOptional() @Matches(/^(DTA|PSI|SIA)$/) interest?: string;
   @IsOptional() @IsInt() @Min(2000) @Max(2099) entryYear?: number;
@@ -19,8 +19,8 @@ class UpdateAccountDto {
 
 class CreateAccountDto {
   @IsString() @MinLength(1) @MaxLength(150) name!: string;
-  @IsEmail() email!: string;
-  @IsString() @MinLength(12) password!: string;
+  @IsEmail() @MaxLength(190) email!: string;
+  @IsString() @MinLength(12) @MaxLength(128) password!: string;
   @IsEnum(UserRole) role!: UserRole;
   @IsOptional() @IsString() @MaxLength(30) nim?: string;
   @IsOptional() @Matches(/^(DTA|PSI|SIA)$/) interest?: string;
