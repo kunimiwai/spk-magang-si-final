@@ -21,6 +21,10 @@ describe("semester-specific relevant grades", () => {
     })).not.toThrow();
   });
 
+  it("allows a single semester-6 course without a semester-5 grade", () => {
+    expect(() => validateRelevantGrades("DTA", { [SUBJECTS.DTA[1]]: 3 })).not.toThrow();
+  });
+
   it("rejects more than two semester-6 courses", () => {
     expect(() => validateRelevantGrades("DTA", {
       [SUBJECTS.DTA[1]]: 4,
