@@ -11,7 +11,7 @@ class PartnerDto {
   @IsOptional() @IsString() @MaxLength(100) category?: string;
   @IsOptional() @IsString() @MaxLength(500) address?: string;
   @IsOptional() @IsNumber() @Min(0) distanceKm?: number;
-  @IsOptional() @IsNumber() @Min(0) @Max(100) minimumGrade?: number;
+  @IsOptional() @IsNumber() @Min(0.01) @Max(100) minimumGrade?: number;
   @IsOptional() @IsEnum(PartnerAvailability) availability?: PartnerAvailability;
   @IsOptional() @IsEnum(DataVerification) verification?: DataVerification;
   @IsOptional() @IsString() @MaxLength(500) sourceDescription?: string;
