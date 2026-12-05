@@ -1,4 +1,4 @@
-import { TooManyRequestsException, UnauthorizedException } from "@nestjs/common";
+import { HttpException, UnauthorizedException } from "@nestjs/common";
 import { scryptSync } from "node:crypto";
 import { AuthService } from "./auth.service";
 import { UserRole } from "@prisma/client";
@@ -35,6 +35,6 @@ describe("AuthService", () => {
         .rejects.toBeInstanceOf(UnauthorizedException);
     }
     await expect(service.login("missing@example.test", "wrong-password", "192.0.2.10"))
-      .rejects.toBeInstanceOf(TooManyRequestsException);
+      .rejects.toMatchObject({ status: 429 });
   });
 });
