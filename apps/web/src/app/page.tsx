@@ -17,7 +17,7 @@ async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     const data = type.includes("json") ? await response.json() : null;
     throw new Error(data?.message || "Permintaan gagal");
   }
-  if (type.includes("application/pdf") || type.startsWith("image/")) return response.blob() as T;
+  if (type.includes("application/pdf") || type.includes("wordprocessingml") || type.startsWith("image/")) return response.blob() as T;
   return response.status === 204 ? undefined as T : response.json();
 }
 const json = (data: unknown): RequestInit => ({ headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
@@ -134,7 +134,7 @@ export default function HomePage() {
     try {
       const blob = await api<Blob>("applications/" + id + "/proposal");
       const url = URL.createObjectURL(blob); const anchor = document.createElement("a");
-      anchor.href = url; anchor.download = "proposal-" + id + ".pdf"; anchor.click(); URL.revokeObjectURL(url);
+      anchor.href = url; anchor.download = "proposal-" + id + (blob.type.includes("wordprocessingml") ? ".docx" : ".pdf"); anchor.click(); URL.revokeObjectURL(url);
     } catch (e) { setError(e instanceof Error ? e.message : "Unduh gagal"); }
   };
   const downloadTranscript = async (id: string) => {
@@ -233,7 +233,7 @@ export default function HomePage() {
         </Panel>
         <Panel title="Uji sensitivitas bobot"><Table headers={["Kriteria","Skenario","Peringkat 1 sama dengan dasar"]}>{(recommendations?.sensitivity||[]).flatMap((s:AnyRow)=>s.scenarios.map((x:AnyRow)=><tr key={s.criterion+x.factor}><td>{s.criterion}</td><td>{x.factor>1?"+20%":"-20%"}</td><td>{x.matchesBase?"Ya":"Tidak"}</td></tr>))}</Table></Panel>
       </>;
-      if (page === "Pengajuan Saya") return <Panel title="Riwayat pengajuan"><Table headers={["Mitra","Status","Proposal","Aksi"]}>{applications.map(a=><tr key={a.id}><td>{a.partner?.name}</td><td><Status value={a.status}/></td><td>{a.proposalPath?"Sudah diunggah":"Belum diunggah"}</td><td>{["MENUNGGU_PEMERIKSAAN","PERLU_PERBAIKAN"].includes(a.status)&&<label className="upload">Unggah PDF<input type="file" accept="application/pdf" onChange={e=>upload(a.id,e.target.files?.[0])}/></label>}{a.proposalPath&&<Btn secondary onClick={()=>download(a.id)}>Unduh</Btn>}</td></tr>)}</Table><p className="muted">Pengajuan aktif diproses satu per satu. Jika ditolak, mahasiswa dapat mengajukan ke mitra lain.</p></Panel>;
+      if (page === "Pengajuan Saya") return <Panel title="Riwayat pengajuan"><Table headers={["Mitra","Status","Proposal","Aksi"]}>{applications.map(a=><tr key={a.id}><td>{a.partner?.name}</td><td><Status value={a.status}/></td><td>{a.proposalPath?"Sudah diunggah":"Belum diunggah"}</td><td>{["MENUNGGU_PEMERIKSAAN","PERLU_PERBAIKAN"].includes(a.status)&&<label className="upload">Unggah PDF/DOCX<input type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e=>upload(a.id,e.target.files?.[0])}/></label>}{a.proposalPath&&<Btn secondary onClick={()=>download(a.id)}>Unduh</Btn>}</td></tr>)}</Table><p className="muted">Pengajuan aktif diproses satu per satu. Jika ditolak, mahasiswa dapat mengajukan ke mitra lain.</p></Panel>;
       if (page === "Catatan DPM") return <Panel title="Catatan bimbingan">{applications.flatMap(a=>(a.notes||[]).map((n:AnyRow)=><article className="note-card" key={n.id}><b>{a.partner.name}</b><p>{n.note}</p><small>{n.createdAt}</small></article>))}</Panel>;
     }
     if (user?.role === "DPM") return <Panel title="Mahasiswa bimbingan"><Table headers={["Mahasiswa","Mitra","Status","Catatan","Tambah catatan"]}>{applications.map(a=><tr key={a.id}><td>{a.student?.name}</td><td>{a.partner?.name}</td><td><Status value={a.status}/></td><td>{(a.notes||[]).map((n:AnyRow)=><p key={n.id}>{n.note}</p>)}</td><td><GuidanceInput disabled={a.status!=="DITERIMA"} onSubmit={note=>act(()=>api("applications/"+a.id+"/guidance-notes",{method:"POST",...json({note})}),"Catatan bimbingan tersimpan.")}/></td></tr>)}</Table></Panel>;
