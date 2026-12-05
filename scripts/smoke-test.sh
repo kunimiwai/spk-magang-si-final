@@ -110,6 +110,10 @@ done
 curl -fsS -H "Authorization: Bearer $ADMIN_TOKEN" "$API_URL/students/$PROFILE_ID/transcript" -o "$TMP_DIR/downloaded-transcript.pdf"
 head -c 5 "$TMP_DIR/downloaded-transcript.pdf" | grep -q '%PDF-'
 
+curl -fsS -D "$TMP_DIR/transcript-headers.txt" -H "Authorization: Bearer $STUDENT_TOKEN" "$API_URL/students/me/transcript/preview" -o "$TMP_DIR/preview-transcript.pdf"
+grep -qi "content-disposition: inline" "$TMP_DIR/transcript-headers.txt"
+head -c 5 "$TMP_DIR/preview-transcript.pdf" | grep -q "%PDF-"
+
 # Confirm role boundaries at the API, not only in the navigation.
 status="$(curl -sS -o "$TMP_DIR/forbidden.json" -w '%{http_code}' -H "Authorization: Bearer $STUDENT_TOKEN" "$API_URL/users")"
 test "$status" = "403"
