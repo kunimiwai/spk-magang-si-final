@@ -35,6 +35,15 @@ describe("CriteriaService weight versions", () => {
     expect(stored.reduce((sum: number, item: any) => sum + item.weight, 0)).toBeCloseTo(1);
   });
 
+  it("rejects overflowing weight totals", async () => {
+    const { service } = setup();
+    await expect(service.createWeightVersion({ weights: [
+      { code: "bidang", weight: 1e308 },
+      { code: "nilai", weight: 1e308 },
+      { code: "jarak", weight: 1e308 },
+    ] }, "admin-1")).rejects.toBeInstanceOf(BadRequestException);
+  });
+
   it("rejects an all-zero weight set", async () => {
     const { service } = setup();
     await expect(service.createWeightVersion({ weights: [
