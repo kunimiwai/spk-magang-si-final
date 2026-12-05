@@ -12,6 +12,9 @@ class UpdateAccountDto {
   @IsOptional() @IsString() @MinLength(1) @MaxLength(150) name?: string;
   @IsOptional() @IsEmail() email?: string;
   @IsOptional() @IsString() @MinLength(12) password?: string;
+  @IsOptional() @Matches(/^\d{8,14}$/) nim?: string;
+  @IsOptional() @Matches(/^(DTA|PSI|SIA)$/) interest?: string;
+  @IsOptional() @IsInt() @Min(2000) @Max(2099) entryYear?: number;
 }
 
 class CreateAccountDto {
