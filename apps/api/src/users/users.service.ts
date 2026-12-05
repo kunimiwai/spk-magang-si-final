@@ -227,6 +227,17 @@ export class UsersService {
     return updated;
   }
 
+  async studentSummary() {
+    const [total, grouped] = await Promise.all([
+      this.prisma.studentProfile.count(),
+      this.prisma.studentProfile.groupBy({ by: ["interest"], _count: { _all: true } }),
+    ]);
+    return {
+      total,
+      byInterest: grouped.map(item => ({ interest: item.interest, count: item._count._all })),
+    };
+  }
+
   async listStudents(page = 1) {
     const take = 20;
     const safePage = Math.max(1, page);
