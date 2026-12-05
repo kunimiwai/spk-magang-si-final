@@ -21,7 +21,8 @@ export class ApplicationsService {
   async create(user: AuthPrincipal, partnerId: string) {
     if (user.role !== UserRole.MAHASISWA) throw new ForbiddenException();
     const created = await this.prisma.$transaction(async tx => {
-      await tx.$queryRaw`SELECT id FROM users WHERE id = ${user.sub} AND is_active = 1 FOR UPDATE`;
+      const activeUser = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM users WHERE id = ${user.sub} AND is_active = 1 FOR UPDATE`;
+      if (!activeUser.length) throw new ForbiddenException();
       await tx.$queryRaw`SELECT id FROM partners WHERE id = ${partnerId} FOR UPDATE`;
       const student = await tx.studentProfile.findUnique({ where: { userId: user.sub } });
       if (!student) throw new BadRequestException("Profil mahasiswa belum lengkap");
@@ -134,8 +135,8 @@ export class ApplicationsService {
       throw new BadRequestException("DPM hanya dapat ditetapkan setelah mahasiswa diterima mitra");
     }
     if (current.dpmUserId) {
-      const previousDpm = await this.prisma.user.findUnique({ where: { id: current.dpmUserId }, select: { isActive: true } });
-      if (previousDpm?.isActive) throw new BadRequestException("DPM aktif sudah ditetapkan pada pengajuan ini");
+      const previousDpm = await this.prisma.user.findUnique({ where: { id: current.dpmUserId }, select: { isActive: true, dpmProfile: { select: { isActive: true } } } });
+      if (previousDpm?.isActive && previousDpm.dpmProfile?.isActive) throw new BadRequestException("DPM aktif sudah ditetapkan pada pengajuan ini");
     }
     const dpm = await this.prisma.user.findFirst({
       where: { id: dpmUserId, role: UserRole.DPM, isActive: true, dpmProfile: { isActive: true } },
