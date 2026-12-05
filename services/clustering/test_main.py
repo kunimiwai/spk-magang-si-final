@@ -66,3 +66,17 @@ def test_silhouette_handles_non_contiguous_cluster_ids():
     contiguous = silhouette(matrix, [0, 0, 1])
     non_contiguous = silhouette(matrix, [0, 0, 2])
     assert non_contiguous == pytest.approx(contiguous)
+
+def test_cluster_reports_z_score_population_statistics():
+    records = [[10, 20, 30], [20, 30, 40], [30, 40, 50], [40, 50, 60]]
+    response = client.post("/cluster", json={
+        "ids": ["a", "b", "c", "d"],
+        "records": records,
+        "clusters": 2,
+    })
+    assert response.status_code == 200
+    standardization = response.json()["parameters"]["standardization"]
+    matrix = np.asarray(records, dtype=float)
+    assert standardization["features"] == ["scoreDta", "scorePsi", "scoreSia"]
+    assert standardization["means"] == pytest.approx(np.mean(matrix, axis=0).tolist())
+    assert standardization["standardDeviations"] == pytest.approx(np.std(matrix, axis=0).tolist())
