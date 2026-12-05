@@ -109,13 +109,18 @@ export default function HomePage() {
   }, [user, loadAdmin, loadStudent, loadDpm]);
 
   useEffect(() => {
-    if (!user || user.role !== "ADMIN" || page !== "Analisis K-Means") return;
+    if (!user || user.role !== "ADMIN" || (page !== "Analisis K-Means" && page !== "Dashboard")) return;
     api<any>("analysis/kmeans/latest").then(setCluster).catch(e => setError(e.message));
   }, [user, page]);
 
   useEffect(() => {
     if (!user || user.role !== "MAHASISWA" || page !== "Rekomendasi") return;
     api<any>("recommendations/me").then(setRecommendations).catch(e => setError(e.message));
+  }, [user, page]);
+
+  useEffect(() => {
+    if (!user || page !== "Dashboard") return;
+    api<any>("notifications").then(setNotifications).catch(e => setError(e.message));
   }, [user, page]);
 
   const act = async (fn: () => Promise<any>, success: string) => {
@@ -125,6 +130,7 @@ export default function HomePage() {
       if (user?.role === "ADMIN") {
         await loadAdmin();
         if (page === "Data Tempat Magang") setCluster(null);
+        if (["Data Tempat Magang", "Kelola Akun", "Kriteria dan Bobot"].includes(page)) setSawResults(null);
       }
       if (user?.role === "MAHASISWA") await loadStudent();
       if (user?.role === "DPM") await loadDpm();
@@ -196,12 +202,19 @@ export default function HomePage() {
 
   const adminNav = ["Dashboard", "Data Mahasiswa", "Data Tempat Magang", "Kriteria dan Bobot", "Hasil Rekomendasi", "Pengajuan dan DPM", "Kelola Akun", "Basis Data MySQL"];
   const nav = user?.role === "ADMIN" ? adminNav : user?.role === "MAHASISWA" ? ["Profil dan Nilai", "Rekomendasi", "Pengajuan Saya", "Catatan DPM"] : ["Mahasiswa Bimbingan"];
+  const topRecommendations = (sawResults?.results || [])
+    .flatMap((entry: AnyRow) => (entry.result?.items || []).slice(0, 1).map((item: AnyRow) => ({ nim: entry.nim, interest: entry.interest, ...item })))
+    .sort((a: AnyRow, b: AnyRow) => Number(b.score) - Number(a.score))
+    .slice(0, 5);
 
   const content = () => {
     if (user?.role === "ADMIN") {
       if (page === "Dashboard") return <>
         <div className="stats">{[["Mahasiswa", studentSummary?.total ?? studentTotal], ["Mitra", partnerTotal], ["Pengajuan", applications.length], ["Menunggu", applications.filter(a => a.status === "MENUNGGU_PEMERIKSAAN").length]].map(x => <div className="stat" key={String(x[0])}><span>{x[0]}</span><b>{x[1]}</b></div>)}</div>
         <Panel title="Distribusi peminatan mahasiswa"><Table headers={["Peminatan","Jumlah","Proporsi"]}>{["DTA","PSI","SIA"].map(interest=>{const count=studentSummary?.byInterest?.find((item:AnyRow)=>item.interest===interest)?.count||0;return <tr key={interest}><td>{interest}</td><td>{count}</td><td>{studentSummary?.total?((count/studentSummary.total)*100).toFixed(1)+"%":"0%"}</td></tr>;})}</Table></Panel>
+        <Panel title="Ringkasan K-Means">{cluster?.run?<><p className="muted">Klaster {cluster.run.clusterCount} · Mitra dianalisis {cluster.assignments?.length||0} · SSE {Number(cluster.run.sse).toFixed(4)} · Silhouette {Number(cluster.run.silhouette).toFixed(4)}</p><p className="muted">Hasil terakhir tersimpan beserta statistik standardisasi dan evaluasi jumlah klaster.</p></>:<p className="muted">Belum ada hasil K-Means. Tambahkan minimal lima mitra aktif dengan skor DTA, PSI, dan SIA lengkap, lalu jalankan analisis.</p>}<Btn secondary onClick={()=>setPage("Analisis K-Means")}>Buka analisis K-Means</Btn></Panel>
+        <Panel title="Rekomendasi SAW terbaru">{topRecommendations.length?<Table headers={["NIM","Peminatan","Mitra terbaik","Skor"]}>{topRecommendations.map((item:AnyRow)=><tr key={item.nim}><td>{item.nim}</td><td>{item.interest}</td><td>{item.partner?.name}</td><td>{Number(item.score).toFixed(4)}</td></tr>)}</Table>:<p className="muted">Belum ada hasil SAW. Jalankan perhitungan untuk mahasiswa yang sudah mengisi nilai peminatan.</p>}<Btn secondary onClick={()=>setPage("Analisis SAW")}>Buka analisis SAW</Btn></Panel>
+        <Panel title="Notifikasi terbaru">{notifications.length?notifications.slice(0,5).map(n=><article className="note-card" key={n.id}><p>{n.message}</p><small>{new Date(n.createdAt).toLocaleString("id-ID")} · {n.isRead?"Dibaca":"Belum dibaca"}</small></article>):<p className="muted">Belum ada notifikasi.</p>}</Panel>
         <Panel title="Pengajuan terbaru"><Table headers={["Mahasiswa", "Mitra", "Status", "DPM"]}>{applications.slice(0, 8).map(a => <tr key={a.id}><td>{a.student?.name}</td><td>{a.partner?.name}</td><td><Status value={a.status}/></td><td>{a.dpm?.name || "—"}</td></tr>)}</Table></Panel>
       </>;
       if (page === "Data Mahasiswa") return <>
