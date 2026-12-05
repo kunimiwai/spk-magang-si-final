@@ -14,8 +14,8 @@ export class ClusteringService {
       orderBy: { id: "asc" },
       select: { id: true, scoreDta: true, scorePsi: true, scoreSia: true },
     });
-    if (partners.length < 2 || clusterCount >= partners.length) {
-      throw new UnprocessableEntityException("Jumlah mitra berskor tidak mencukupi untuk jumlah klaster yang diminta");
+    if (partners.length < 5 || clusterCount >= partners.length) {
+      throw new UnprocessableEntityException("Minimal lima mitra aktif dengan skor DTA, PSI, dan SIA lengkap diperlukan untuk analisis K-Means");
     }
     const snapshot = partners.map(partner => ({
       id: partner.id,
