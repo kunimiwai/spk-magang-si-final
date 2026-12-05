@@ -21,7 +21,7 @@ export class TranscriptStorageService {
 
   async upload(user: AuthPrincipal, file?: Express.Multer.File) {
     if (user.role !== UserRole.MAHASISWA) throw new ForbiddenException();
-    if (!file || !MIME_EXT[file.mimetype]) throw new BadRequestException("Transkrip harus PDF, JPG, atau PNG");
+    if (!file || file.size > 5 * 1024 * 1024 || !MIME_EXT[file.mimetype]) throw new BadRequestException("Transkrip harus PDF, JPG, atau PNG, maksimal 5 MB");
     const bytes = file.buffer;
     const valid = file.mimetype === "application/pdf"
       ? bytes.subarray(0, 5).toString("ascii") === "%PDF-"
