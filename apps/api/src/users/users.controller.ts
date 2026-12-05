@@ -70,6 +70,12 @@ export class UsersController {
     return this.users.listStudents(page);
   }
 
+  @Get("students/summary")
+  @Roles(UserRole.ADMIN)
+  studentSummary() {
+    return this.users.studentSummary();
+  }
+
   @Get("students/:id")
   @Roles(UserRole.ADMIN)
   getStudent(@Param("id") id: string) {
