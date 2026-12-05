@@ -12,3 +12,23 @@
 @media(max-width:650px){.app-shell{display:block}.sidebar{width:auto}.sidebar-foot{display:none}.topbar{padding:0 14px}.page-banner{padding:18px}.content{padding:14px}.stats{grid-template-columns:1fr 1fr}.recommend-grid,.landing-grid{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.landing-content{padding:26px 16px}.landing-nav{padding:0 16px}.landing-nav span{display:none}.hero{padding:42px 18px}.user-menu>span{display:none}}
 
 .user-menu{position:relative}.bell{border:0;background:var(--soft);color:var(--accent);border-radius:8px;padding:8px 10px}.notification-menu{position:absolute;right:72px;top:44px;width:340px;max-width:88vw;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.16);z-index:20;overflow:hidden;padding:8px}.notification-head{display:flex;justify-content:space-between;align-items:center;padding:7px 8px}.notification-head button{border:0;background:transparent;color:var(--accent);font-size:11px}.notification{display:block;width:100%;text-align:left;background:#fff;border:0;border-top:1px solid var(--line);padding:10px 8px;font-size:12px;color:var(--ink)}.notification.unread{background:var(--soft)}.notification small{display:block;color:var(--muted);margin-top:5px}
+
+@media(prefers-color-scheme:dark){
+:root{color-scheme:dark;--bg:#0d141d;--card:#17212d;--ink:#e6edf4;--muted:#9aa9b8;--line:#2a3746;--accent:#6aa5ff;--soft:#1b2c44;--navy:#10305c}
+html,body{background:var(--bg);color:var(--ink)}
+.landing-nav,.login-card,.panel,.stat,.landing-grid article,.topbar,.notification-menu,.notification{background:var(--card);color:var(--ink)}
+.landing-nav{border-color:var(--line)}
+.landing-grid article{border-color:var(--line)}
+.login-card{border-color:var(--line)}
+.page-banner{background:linear-gradient(100deg,#16263d,#1a3050)}
+.field input,.field select,.assign input,.assign select{background:#101a25;color:var(--ink);border-color:var(--line)}
+th{background:#101a25;color:var(--muted)}
+td,th{border-color:var(--line)}
+.status,.rank,.btn.secondary,.bell,.upload{background:var(--soft);color:var(--accent)}
+.notification{border-color:var(--line)}
+.notification.unread{background:var(--soft)}
+.error{background:#3b2024;color:#ff9b9b}
+.success{background:#183526;color:#91e2b1}
+.warning{background:#3a2f12;color:#ffd37a}
+.note-card,.recommend-card{border-color:var(--line)}
+}
