@@ -170,16 +170,12 @@ export default function HomePage() {
       anchor.href = url; anchor.download = "proposal-" + id + (blob.type.includes("wordprocessingml") ? ".docx" : ".pdf"); anchor.click(); URL.revokeObjectURL(url);
     } catch (e) { setError(e instanceof Error ? e.message : "Unduh gagal"); }
   };
-  const previewDocument = async (path: string) => {
-    try {
-      const blob = await api<Blob>(path);
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 60000);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Pratinjau dokumen gagal");
-    }
+  const previewDocument = (path: string) => {
+    const link = document.createElement("a");
+    link.href = "/api/backend/" + path;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.click();
   };
   const downloadTranscript = async (id: string) => {
     try { const blob = await api<Blob>("students/" + id + "/transcript"); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "transkrip-" + id; a.click(); URL.revokeObjectURL(url); } catch (e) { setError(e instanceof Error ? e.message : "Unduh transkrip gagal"); }
