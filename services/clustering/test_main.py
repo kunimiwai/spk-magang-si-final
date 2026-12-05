@@ -59,3 +59,10 @@ def test_singleton_cluster_has_zero_silhouette_contribution():
     b1 = np.linalg.norm(matrix[1] - matrix[2])
     expected = ((b0 - a) / b0 + (b1 - a) / b1) / 3
     assert silhouette(matrix, [0, 0, 1]) == pytest.approx(expected)
+
+
+def test_silhouette_handles_non_contiguous_cluster_ids():
+    matrix = np.asarray([[0.0, 0.0], [0.1, 0.1], [10.0, 10.0]])
+    contiguous = silhouette(matrix, [0, 0, 1])
+    non_contiguous = silhouette(matrix, [0, 0, 2])
+    assert non_contiguous == pytest.approx(contiguous)
