@@ -99,38 +99,41 @@ export class RecommendationsService {
       ]),
     );
 
-    const run = await this.prisma.recommendationRun.create({
-      data: {
-        studentId: userId,
-        weightVersionId: latestWeights?.id ?? null,
-        inputSnapshot: {
-          interest: student.interest,
-          relevantGrade,
-          criteria: criteria.map(c => ({ ...c })),
-          partnerIds: eligible.map(partner => partner.id),
-          alternatives: eligible.map(partner => ({
-            id: partner.id,
-            name: partner.name,
-            availability: partner.availability,
-            verification: partner.verification,
-            fieldScore: Number(partner[fieldKey]),
-            minimumGrade: Number(partner.minimumGrade),
-            distanceKm: Number(partner.distanceKm),
-            values: alternatives.find(alternative => alternative.id === partner.id)?.values ?? {},
-          })),
-          clusterRunId: latestCluster?.id ?? null,
+    const run = await this.prisma.$transaction(async tx => {
+      const created = await tx.recommendationRun.create({
+        data: {
+          studentId: userId,
+          weightVersionId: latestWeights?.id ?? null,
+          inputSnapshot: {
+            interest: student.interest,
+            relevantGrade,
+            criteria: criteria.map(c => ({ ...c })),
+            partnerIds: eligible.map(partner => partner.id),
+            alternatives: eligible.map(partner => ({
+              id: partner.id,
+              name: partner.name,
+              availability: partner.availability,
+              verification: partner.verification,
+              fieldScore: Number(partner[fieldKey]),
+              minimumGrade: Number(partner.minimumGrade),
+              distanceKm: Number(partner.distanceKm),
+              values: alternatives.find(alternative => alternative.id === partner.id)?.values ?? {},
+            })),
+            clusterRunId: latestCluster?.id ?? null,
+          },
         },
-      },
-    });
-    await this.prisma.recommendationResult.createMany({
-      data: ranked.map(result => ({
-        runId: run.id,
-        partnerId: result.id,
-        score: result.score,
-        rank: result.rank,
-        clusterNo: clusterMap.get(result.id)?.number ?? null,
-        explanation: { normalized: result.normalized, weighted: result.weighted },
-      })),
+      });
+      await tx.recommendationResult.createMany({
+        data: ranked.map(result => ({
+          runId: created.id,
+          partnerId: result.id,
+          score: result.score,
+          rank: result.rank,
+          clusterNo: clusterMap.get(result.id)?.number ?? null,
+          explanation: { normalized: result.normalized, weighted: result.weighted },
+        })),
+      });
+      return created;
     });
 
     const partnerMap = new Map(eligible.map(partner => [partner.id, partner]));
