@@ -229,13 +229,15 @@ export class UsersService {
   }
 
   async studentSummary() {
-    const [total, grouped] = await Promise.all([
-      this.prisma.studentProfile.count({ where: { user: { is: { isActive: true } } } }),
-      this.prisma.studentProfile.groupBy({ by: ["interest"], where: { user: { is: { isActive: true } } }, _count: { _all: true } }),
-    ]);
+    const profiles = await this.prisma.studentProfile.findMany({
+      where: { user: { is: { isActive: true } } },
+      select: { interest: true },
+    });
+    const counts = new Map<string, number>();
+    for (const profile of profiles) counts.set(profile.interest, (counts.get(profile.interest) ?? 0) + 1);
     return {
-      total,
-      byInterest: grouped.map(item => ({ interest: item.interest, count: item._count._all })),
+      total: profiles.length,
+      byInterest: [...counts.entries()].map(([interest, count]) => ({ interest, count })),
     };
   }
 
@@ -249,7 +251,7 @@ export class UsersService {
         include: { user: { select: { id: true, name: true, email: true, isActive: true } } },
         orderBy: { nim: "asc" }, skip, take,
       }),
-      this.prisma.studentProfile.count(),
+      this.prisma.studentProfile.count({ where: { user: { is: { isActive: true } } } }),
     ]);
     const enriched = items.map(profile => ({
       ...profile,
