@@ -43,11 +43,19 @@ export class ProposalStorageService {
     await chmod(root, 0o700);
     await writeFile(join(root, key), file.buffer, { flag: "wx", mode: 0o600 });
     try {
-      const updated = await this.prisma.application.update({ where: { id: applicationId }, data: { proposalPath: key } });
+      const updated = await this.prisma.application.updateMany({
+        where: {
+          id: applicationId,
+          studentId: user.sub,
+          status: { in: [ApplicationStatus.MENUNGGU_PEMERIKSAAN, ApplicationStatus.PERLU_PERBAIKAN] },
+        },
+        data: { proposalPath: key },
+      });
+      if (updated.count !== 1) throw new BadRequestException("Status pengajuan berubah; proposal tidak dapat diperbarui");
       if (application.proposalPath && /^proposal-[a-f0-9-]+\.(pdf|docx)$/.test(application.proposalPath)) {
         await unlink(join(root, application.proposalPath)).catch(() => undefined);
       }
-      return updated;
+      return this.prisma.application.findUnique({ where: { id: applicationId } });
     } catch (error) {
       await unlink(join(root, key)).catch(() => undefined);
       throw error;
