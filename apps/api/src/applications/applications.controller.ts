@@ -6,7 +6,7 @@ import { Roles } from "../auth/roles.decorator";
 import { RolesGuard } from "../auth/roles.guard";
 import { ApplicationsService } from "./applications.service";
 
-class CreateApplicationDto { @IsString() partnerId!: string; }
+class CreateApplicationDto { @IsString() @MinLength(1) @MaxLength(30) partnerId!: string; }
 class ReviewDto {
   @IsEnum(ApplicationStatus) status!: ApplicationStatus;
   @IsOptional() @IsString() @MaxLength(1000) note?: string;
@@ -15,7 +15,7 @@ class DecisionDto {
   @IsEnum({ DITERIMA: "DITERIMA", DITOLAK: "DITOLAK" }) decision!: "DITERIMA" | "DITOLAK";
   @IsOptional() @IsString() @MaxLength(1000) note?: string;
 }
-class AssignDpmDto { @IsString() dpmUserId!: string; }
+class AssignDpmDto { @IsString() @MinLength(1) @MaxLength(30) dpmUserId!: string; }
 class GuidanceDto { @IsString() @MinLength(3) @MaxLength(5000) note!: string; }
 
 @Controller("applications")
