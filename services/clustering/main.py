@@ -75,7 +75,10 @@ def silhouette(matrix: np.ndarray, labels: list[int]) -> float:
     values = []
     for index, row in enumerate(matrix):
         own = [euclidean(row, other) for j, other in enumerate(matrix) if j != index and labels[j] == labels[index]]
-        a = float(np.mean(own)) if own else 0.0
+        if not own:
+            values.append(0.0)
+            continue
+        a = float(np.mean(own))
         other_means = [
             float(np.mean([euclidean(row, other) for j, other in enumerate(matrix) if labels[j] == cluster]))
             for cluster in range(k) if cluster != labels[index] and any(label == cluster for label in labels)
