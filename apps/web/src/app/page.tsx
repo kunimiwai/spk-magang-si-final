@@ -234,7 +234,7 @@ export default function HomePage() {
       if (page === "Pengajuan dan DPM") return <>
         <Panel title="Pengajuan mahasiswa"><Table headers={["Mahasiswa","Peminatan","Mitra","Status berkas","Proposal","Diteruskan","Status pengajuan","DPM","Tindakan Admin"]}>{applications.map(a=><tr key={a.id}>
           <td>{a.student?.name}</td><td>{a.interestSnapshot}</td><td>{a.partner?.name}</td>
-          <td><Status value={a.status==="LENGKAP"||a.status==="DITERUSKAN"||a.status==="DITERIMA"?"LENGKAP":a.status==="PERLU_PERBAIKAN"?"PERLU_PERBAIKAN":"MENUNGGU_PEMERIKSAAN"}/></td>
+          <td><Status value={a.status==="LENGKAP"||a.status==="DITERUSKAN"||a.status==="DITERIMA"||a.status==="DITOLAK"?"LENGKAP":a.status==="PERLU_PERBAIKAN"?"PERLU_PERBAIKAN":"MENUNGGU_PEMERIKSAAN"}/></td>
           <td>{a.proposalPath?<Btn secondary onClick={()=>download(a.id)}>Unduh</Btn>:"Belum ada"}</td>
           <td>{a.forwardedAt?new Date(a.forwardedAt).toLocaleDateString("id-ID"):"Belum"}</td>
           <td><Status value={a.status}/></td><td>{a.dpm?.name||"—"}</td>
