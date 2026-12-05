@@ -69,8 +69,8 @@ def fit_kmeans(matrix: np.ndarray, k: int) -> tuple[list[int], np.ndarray, float
 
 
 def silhouette(matrix: np.ndarray, labels: list[int]) -> float:
-    k = len(set(labels))
-    if k <= 1 or k >= len(matrix):
+    cluster_ids = sorted(set(labels))
+    if len(cluster_ids) <= 1 or len(cluster_ids) >= len(matrix):
         return 0.0
     values = []
     for index, row in enumerate(matrix):
@@ -81,7 +81,7 @@ def silhouette(matrix: np.ndarray, labels: list[int]) -> float:
         a = float(np.mean(own))
         other_means = [
             float(np.mean([euclidean(row, other) for j, other in enumerate(matrix) if labels[j] == cluster]))
-            for cluster in range(k) if cluster != labels[index] and any(label == cluster for label in labels)
+            for cluster in cluster_ids if cluster != labels[index]
         ]
         b = min(other_means) if other_means else 0.0
         values.append((b - a) / max(a, b) if max(a, b) else 0.0)
