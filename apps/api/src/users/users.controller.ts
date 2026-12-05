@@ -1,6 +1,8 @@
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query, Req, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
 import { IsEmail, IsEnum, IsInt, IsOptional, IsString, Matches, MaxLength, Min, MinLength } from "class-validator";
 import { UserRole } from "@prisma/client";
+import { FileInterceptor } from "@nestjs/platform-express";
+import { memoryStorage } from "multer";
 import { AuthGuard, type AuthenticatedRequest } from "../auth/auth.guard";
 import { Roles } from "../auth/roles.decorator";
 import { RolesGuard } from "../auth/roles.guard";
@@ -44,6 +46,13 @@ export class UsersController {
   @Roles(UserRole.ADMIN)
   createAccount(@Req() request: AuthenticatedRequest, @Body() body: CreateAccountDto) {
     return this.users.createAccount(body, request.user!.sub);
+  }
+
+  @Post("users/import-students")
+  @Roles(UserRole.ADMIN)
+  @UseInterceptors(FileInterceptor("file", { storage: memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } }))
+  importStudents(@Req() request: AuthenticatedRequest, @UploadedFile() file?: Express.Multer.File) {
+    return this.users.importStudents(file, request.user!.sub);
   }
 
   @Delete("users/:id")
