@@ -269,7 +269,19 @@ export default function HomePage() {
         </Panel>
         <Panel title="Daftar akun"><Table headers={["Nama","Email","Peran","Status","Aksi"]}>{accounts.map(a=><tr key={a.id}><td>{a.name}</td><td>{a.email}</td><td>{a.role}</td><td>{a.isActive?"Aktif":"Nonaktif"}</td><td>{a.isActive&&<><Btn secondary onClick={()=>{setEditingAccountId(a.id);setAccount({name:a.name,email:a.email,password:"",role:a.role,nim:a.studentProfile?.nim||"",interest:a.studentProfile?.interest||"DTA",entryYear:a.studentProfile?.entryYear||2026,nidn:a.dpmProfile?.nidn||""});window.scrollTo({top:0,behavior:"smooth"});}}>Edit</Btn><Btn secondary onClick={()=>act(()=>api("users/"+a.id,{method:"DELETE"}),"Akun dinonaktifkan.")}>Nonaktifkan</Btn></>}</td></tr>)}</Table><PageControls page={accountPage} pageSize={50} total={accountTotal} onChange={setAccountPage}/></Panel>
       </>;
-      if (page === "Basis Data MySQL") return <Panel title="Struktur basis data"><p>MySQL 8.4 dengan Prisma. Entitas: users, student_profiles, dpm_profiles, partners, criteria, weight_versions, criterion_weights, cluster_runs, cluster_results, recommendation_runs, recommendation_results, applications, guidance_notes, notifications, dan audit_logs.</p><p className="muted">Skema berada pada apps/api/prisma/schema.prisma. Data contoh HTML tidak dimasukkan sebagai data operasional.</p></Panel>;
+      if (page === "Basis Data MySQL") return <Panel title="Struktur basis data MySQL 8.4"><Table headers={["Tabel","Kolom utama"]}>
+        <tr><td>users</td><td>id, name, email, password_hash, role, is_active, created_at, updated_at</td></tr>
+        <tr><td>student_profiles</td><td>id, user_id, nim, interest, entry_year, relevant_grades, transcript_path</td></tr>
+        <tr><td>dpm_profiles</td><td>id, user_id, nidn, is_active</td></tr>
+        <tr><td>partners</td><td>id, name, category, address, distance_km, minimum_grade, availability, verification, source_description, source_checked_at, score_dta, score_psi, score_sia, is_active</td></tr>
+        <tr><td>criteria / weight_versions / criterion_weights</td><td>kriteria, versi bobot, nilai bobot per kriteria dan versi</td></tr>
+        <tr><td>cluster_runs / cluster_results</td><td>jumlah klaster, seed, SSE, silhouette, input_version, parameter evaluasi, partner_id, cluster_no, cluster_label</td></tr>
+        <tr><td>recommendation_runs / recommendation_results</td><td>student_id, weight_version_id, input_snapshot, partner_id, score, rank, cluster_no, explanation</td></tr>
+        <tr><td>applications</td><td>student_id, partner_id, dpm_user_id, interest_snapshot, status, proposal_path, forwarded_at, partner_decision_at, partner_decision_note</td></tr>
+        <tr><td>guidance_notes</td><td>application_id, author_id, note, created_at</td></tr>
+        <tr><td>notifications</td><td>user_id, message, target, read_at, created_at</td></tr>
+        <tr><td>audit_logs</td><td>actor_id, action, entity_type, entity_id, metadata, created_at</td></tr>
+      </Table><p className="muted">Skema dan constraint berada pada apps/api/prisma/schema.prisma serta apps/api/prisma/migrations. Data contoh HTML tidak dimasukkan sebagai data operasional.</p></Panel>;
     }
 
     if (user?.role === "MAHASISWA") {
