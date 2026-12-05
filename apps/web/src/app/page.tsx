@@ -70,15 +70,15 @@ export default function HomePage() {
     const values = await Promise.all([
       api<any>("students?page="+studentPage), api<any>("partners?page="+partnerPage), api<any>("applications"), api<any>("users?page="+accountPage), api<any>("criteria"),
     ]);
-    setStudents(values[0].items || []);
-    setPartners(values[1].items || []);
+    setStudents(values[0].items || []); setStudentTotal(values[0].total || 0);
+    setPartners(values[1].items || []); setPartnerTotal(values[1].total || 0);
     setApplications(values[2] || []);
-    setAccounts(values[3].items || []); setAccountTotal(values[3].total || 0);
+    setAccounts(values[3].items || []); setAccountTotal(values[3].total || 0); setAccountTotal(values[3].total || 0);
     setCriteria(values[4]);
     if (values[4]?.weightVersion?.weights) {
       setWeights(Object.fromEntries(values[4].weightVersion.weights.map((w: AnyRow) => [w.code, Number(w.weight)])));
     }
-  }, []);
+  }, [studentPage, partnerPage, accountPage]);
   const loadStudent = useCallback(async () => {
     const values = await Promise.all([api<any>("students/me"), api<any>("recommendations/me"), api<any>("applications")]);
     setProfile(values[0]); setInterest(values[0].interest); setGrades(values[0].relevantGrades || {});
@@ -201,7 +201,7 @@ export default function HomePage() {
           <label className="field"><span>Verifikasi data</span><select value={partner.verification} onChange={e=>setPartner({...partner,verification:e.target.value})}><option value="RESMI">Resmi</option><option value="SEKUNDER">Sekunder</option><option value="BELUM_ADA">Belum ada</option></select></label>
           <div className="full"><button className="btn" disabled={busy}>{editingPartnerId ? "Simpan perubahan" : "Simpan mitra"}</button>{editingPartnerId&&<button className="btn secondary" type="button" onClick={()=>{setEditingPartnerId(null);setPartner({name:"",category:"",address:"",sourceDescription:"",distanceKm:5,minimumGrade:70,availability:"PERLU_KONFIRMASI",verification:"BELUM_ADA",scoreDta:50,scorePsi:50,scoreSia:50});}}>Batal edit</button>}</div>
         </form></Panel>
-        <Panel title="Daftar mitra"><Table headers={["Mitra","Jenis","DTA","PSI","SIA","Jarak","Status","Aksi"]}>{partners.map(p=><tr key={p.id}><td>{p.name}</td><td>{p.category}</td><td>{p.scoreDta}</td><td>{p.scorePsi}</td><td>{p.scoreSia}</td><td>{p.distanceKm}</td><td><Status value={p.availability}/></td><td><Btn secondary onClick={()=>{setEditingPartnerId(p.id);setPartner({name:p.name,category:p.category||"",address:p.address||"",sourceDescription:p.sourceDescription||"",distanceKm:Number(p.distanceKm),minimumGrade:Number(p.minimumGrade),availability:p.availability,verification:p.verification,scoreDta:Number(p.scoreDta),scorePsi:Number(p.scorePsi),scoreSia:Number(p.scoreSia)});window.scrollTo({top:0,behavior:"smooth"});}}>Edit</Btn><Btn secondary onClick={()=>act(()=>api("partners/"+p.id,{method:"DELETE"}),"Mitra dinonaktifkan.")}>Arsipkan</Btn></td></tr>)}</Table></Panel>
+        <Panel title="Daftar mitra"><Table headers={["Mitra","Jenis","DTA","PSI","SIA","Jarak","Status","Aksi"]}>{partners.map(p=><tr key={p.id}><td>{p.name}</td><td>{p.category}</td><td>{p.scoreDta}</td><td>{p.scorePsi}</td><td>{p.scoreSia}</td><td>{p.distanceKm}</td><td><Status value={p.availability}/></td><td><Btn secondary onClick={()=>{setEditingPartnerId(p.id);setPartner({name:p.name,category:p.category||"",address:p.address||"",sourceDescription:p.sourceDescription||"",distanceKm:Number(p.distanceKm),minimumGrade:Number(p.minimumGrade),availability:p.availability,verification:p.verification,scoreDta:Number(p.scoreDta),scorePsi:Number(p.scorePsi),scoreSia:Number(p.scoreSia)});window.scrollTo({top:0,behavior:"smooth"});}}>Edit</Btn><Btn secondary onClick={()=>act(()=>api("partners/"+p.id,{method:"DELETE"}),"Mitra dinonaktifkan.")}>Arsipkan</Btn></td></tr>)}</Table><PageControls page={partnerPage} pageSize={50} total={partnerTotal} onChange={setPartnerPage}/></Panel>
       </>;
       if (page === "Kriteria dan Bobot") return <>
         <Panel title="Kriteria SAW"><Table headers={["Kode","Kriteria","Jenis"]}>{criteria?.criteria?.map((c:AnyRow)=><tr key={c.id}><td>{c.code}</td><td>{c.name}</td><td>{c.type}</td></tr>)}</Table></Panel>
@@ -249,7 +249,7 @@ export default function HomePage() {
             {importResult.errors?.length>0&&<ul>{importResult.errors.map((item:string,index:number)=><li key={index}>{item}</li>)}</ul>}
           </div>}
         </Panel>
-        <Panel title="Daftar akun"><Table headers={["Nama","Email","Peran","Status","Aksi"]}>{accounts.map(a=><tr key={a.id}><td>{a.name}</td><td>{a.email}</td><td>{a.role}</td><td>{a.isActive?"Aktif":"Nonaktif"}</td><td>{a.isActive&&<><Btn secondary onClick={()=>{setEditingAccountId(a.id);setAccount({name:a.name,email:a.email,password:"",role:a.role,nim:a.studentProfile?.nim||"",interest:a.studentProfile?.interest||"DTA",entryYear:a.studentProfile?.entryYear||2026,nidn:a.dpmProfile?.nidn||""});window.scrollTo({top:0,behavior:"smooth"});}}>Edit</Btn><Btn secondary onClick={()=>act(()=>api("users/"+a.id,{method:"DELETE"}),"Akun dinonaktifkan.")}>Nonaktifkan</Btn></>}</td></tr>)}</Table></Panel>
+        <Panel title="Daftar akun"><Table headers={["Nama","Email","Peran","Status","Aksi"]}>{accounts.map(a=><tr key={a.id}><td>{a.name}</td><td>{a.email}</td><td>{a.role}</td><td>{a.isActive?"Aktif":"Nonaktif"}</td><td>{a.isActive&&<><Btn secondary onClick={()=>{setEditingAccountId(a.id);setAccount({name:a.name,email:a.email,password:"",role:a.role,nim:a.studentProfile?.nim||"",interest:a.studentProfile?.interest||"DTA",entryYear:a.studentProfile?.entryYear||2026,nidn:a.dpmProfile?.nidn||""});window.scrollTo({top:0,behavior:"smooth"});}}>Edit</Btn><Btn secondary onClick={()=>act(()=>api("users/"+a.id,{method:"DELETE"}),"Akun dinonaktifkan.")}>Nonaktifkan</Btn></>}</td></tr>)}</Table><PageControls page={accountPage} pageSize={50} total={accountTotal} onChange={setAccountPage}/></Panel>
       </>;
       if (page === "Basis Data MySQL") return <Panel title="Struktur basis data"><p>MySQL 8.4 dengan Prisma. Entitas: users, student_profiles, dpm_profiles, partners, criteria, weight_versions, criterion_weights, cluster_runs, cluster_results, recommendation_runs, recommendation_results, applications, guidance_notes, notifications, dan audit_logs.</p><p className="muted">Skema berada pada apps/api/prisma/schema.prisma. Data contoh HTML tidak dimasukkan sebagai data operasional.</p></Panel>;
     }
