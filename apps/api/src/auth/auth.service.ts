@@ -1,18 +1,53 @@
-import { Injectable, UnauthorizedException } from "@nestjs/common";
-import { createHmac, scryptSync, timingSafeEqual } from "node:crypto";
+import { Injectable, TooManyRequestsException, UnauthorizedException } from "@nestjs/common";
+import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { PrismaService } from "../prisma/prisma.service";
 import type { AuthPrincipal } from "./auth.types";
 
+type Attempt = { count: number; resetAt: number };
+
 @Injectable()
 export class AuthService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly attempts = new Map<string, Attempt>();
+  private readonly dummyHash: string;
+
+  constructor(private readonly prisma: PrismaService) {
+    const salt = randomBytes(16).toString("hex");
+    this.dummyHash = "scrypt$" + salt + "$" + scryptSync("not-a-real-password", salt, 64).toString("hex");
+  }
 
   private verifyPassword(password: string, encoded: string): boolean {
     const [scheme, salt, expectedHex] = encoded.split("$");
     if (scheme !== "scrypt" || !salt || !expectedHex) return false;
     const expected = Buffer.from(expectedHex, "hex");
+    if (expected.length !== 64) return false;
     const actual = scryptSync(password, salt, expected.length);
     return expected.length === actual.length && timingSafeEqual(expected, actual);
+  }
+
+  private checkAttempt(key: string, limit: number, now: number) {
+    const attempt = this.attempts.get(key);
+    if (!attempt) return;
+    if (attempt.resetAt <= now) {
+      this.attempts.delete(key);
+      return;
+    }
+    if (attempt.count >= limit) throw new TooManyRequestsException("Terlalu banyak percobaan login. Coba lagi setelah 15 menit.");
+  }
+
+  private recordFailure(keys: string[], now: number) {
+    for (const key of keys) {
+      const current = this.attempts.get(key);
+      if (!current || current.resetAt <= now) this.attempts.set(key, { count: 1, resetAt: now + 15 * 60 * 1000 });
+      else current.count++;
+    }
+    if (this.attempts.size > 10000) {
+      for (const [key, value] of this.attempts) if (value.resetAt <= now) this.attempts.delete(key);
+      while (this.attempts.size > 10000) this.attempts.delete(this.attempts.keys().next().value as string);
+    }
+  }
+
+  private clearAttempts(keys: string[]) {
+    for (const key of keys) this.attempts.delete(key);
   }
 
   private sign(payload: AuthPrincipal): string {
@@ -26,11 +61,20 @@ export class AuthService {
     return body + "." + signature;
   }
 
-  async login(email: string, password: string) {
-    const user = await this.prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
-    if (!user || !user.isActive || !this.verifyPassword(password, user.passwordHash)) {
+  async login(email: string, password: string, clientIp = "unknown") {
+    const normalizedEmail = email.trim().toLowerCase();
+    const keys = ["ip:" + (clientIp || "unknown"), "email:" + normalizedEmail];
+    const now = Date.now();
+    this.checkAttempt(keys[0], 30, now);
+    this.checkAttempt(keys[1], 10, now);
+
+    const user = await this.prisma.user.findUnique({ where: { email: normalizedEmail } });
+    const validPassword = this.verifyPassword(password, user?.passwordHash ?? this.dummyHash);
+    if (!user || !user.isActive || !validPassword) {
+      this.recordFailure(keys, now);
       throw new UnauthorizedException("Email atau kata sandi tidak valid");
     }
+    this.clearAttempts(keys);
     const principal: AuthPrincipal = { sub: user.id, email: user.email, role: user.role };
     return {
       accessToken: this.sign(principal),
@@ -43,7 +87,9 @@ export class AuthService {
   verify(token: string): AuthPrincipal {
     const secret = process.env.JWT_ACCESS_SECRET;
     if (!secret || secret.length < 32) throw new UnauthorizedException();
-    const [body, signature] = token.split(".");
+    const parts = token.split(".");
+    if (parts.length !== 2) throw new UnauthorizedException();
+    const [body, signature] = parts;
     if (!body || !signature) throw new UnauthorizedException();
     const expected = createHmac("sha256", secret).update(body).digest();
     let actual: Buffer;
