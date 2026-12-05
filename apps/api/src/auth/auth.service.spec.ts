@@ -34,7 +34,13 @@ describe("AuthService", () => {
       await expect(service.login("missing@example.test", "wrong-password", "192.0.2.10"))
         .rejects.toBeInstanceOf(UnauthorizedException);
     }
-    await expect(service.login("missing@example.test", "wrong-password", "192.0.2.10"))
-      .rejects.toMatchObject({ status: 429 });
+    let blocked: unknown;
+    try {
+      await service.login("missing@example.test", "wrong-password", "192.0.2.10");
+    } catch (error) {
+      blocked = error;
+    }
+    expect(blocked).toBeInstanceOf(HttpException);
+    expect((blocked as HttpException).getStatus()).toBe(429);
   });
 });
