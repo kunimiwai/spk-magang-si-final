@@ -98,9 +98,14 @@ export class PartnersService {
   }
 
   async deactivate(id: string, actorId: string) {
-    await this.get(id);
-    const activeCount = await this.prisma.partner.count({ where: { isActive: true } });
-    if (activeCount <= 5) throw new BadRequestException("Minimal lima mitra aktif harus dipertahankan untuk analisis K-Means");
+    const partner = await this.get(id);
+    const completeScoreCount = await this.prisma.partner.count({
+      where: { isActive: true, scoreDta: { not: null }, scorePsi: { not: null }, scoreSia: { not: null } },
+    });
+    const partnerHasCompleteScores = partner.scoreDta !== null && partner.scorePsi !== null && partner.scoreSia !== null;
+    if (partner.isActive && partnerHasCompleteScores && completeScoreCount <= 5) {
+      throw new BadRequestException("Minimal lima mitra aktif dengan skor DTA, PSI, dan SIA lengkap harus dipertahankan untuk analisis K-Means");
+    }
     const updated = await this.prisma.partner.update({ where: { id }, data: { isActive: false } });
     await this.invalidateClusters();
     await this.refreshClusters(actorId);
