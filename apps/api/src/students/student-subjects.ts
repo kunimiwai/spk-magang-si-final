@@ -17,3 +17,16 @@ export function calculateRelevantGrade(grades: Record<string, number>): number |
   }
   return Number((values.reduce((sum, value) => sum + value, 0) / values.length * 25).toFixed(2));
 }
+
+export function validateRelevantGrades(interest: Interest, grades: Record<string, number>): void {
+  if (!INTERESTS.includes(interest)) throw new Error("Peminatan tidak valid");
+  const entries = Object.entries(grades ?? {});
+  const allowed = new Set(SUBJECTS[interest]);
+  if (!entries.length) throw new Error("Isi minimal satu nilai mata kuliah peminatan");
+  if (entries.length > 3) throw new Error("Maksimal tiga mata kuliah: satu dari semester 5 dan dua dari semester 6");
+  if (entries.some(([subject, grade]) => !allowed.has(subject) || !Number.isFinite(grade) || grade < 0 || grade > 4)) {
+    throw new Error("Mata kuliah atau bobot nilai tidak sesuai katalog peminatan");
+  }
+  const semester6Count = entries.filter(([subject]) => SUBJECTS[interest].indexOf(subject) > 0).length;
+  if (semester6Count > 2) throw new Error("Maksimal dua mata kuliah semester 6");
+}
