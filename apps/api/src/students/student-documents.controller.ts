@@ -19,6 +19,20 @@ export class StudentDocumentsController {
     return this.storage.upload(request.user!, file);
   }
 
+  @Get("me/transcript/preview")
+  @Roles(UserRole.MAHASISWA)
+  async previewMine(@Req() request: AuthenticatedRequest) {
+    const file = await this.storage.download(request.user!);
+    return new StreamableFile(file.stream, { type: file.type, disposition: 'inline; filename="' + file.filename + '"' });
+  }
+
+  @Get(":id/transcript/preview")
+  @Roles(UserRole.ADMIN)
+  async previewStudent(@Req() request: AuthenticatedRequest, @Param("id") id: string) {
+    const file = await this.storage.download(request.user!, id);
+    return new StreamableFile(file.stream, { type: file.type, disposition: 'inline; filename="' + file.filename + '"' });
+  }
+
   @Get("me/transcript")
   @Roles(UserRole.MAHASISWA)
   async downloadMine(@Req() request: AuthenticatedRequest) {
