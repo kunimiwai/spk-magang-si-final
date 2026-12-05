@@ -50,7 +50,7 @@ Status: **Belum dijalankan pada lingkungan institusi.** Checklist ini disiapkan 
 ## 3. Mahasiswa
 
 - [ ] Login dan periksa profil serta peminatan.
-- [ ] Isi satu nilai mata kuliah semester 5 dan maksimal dua nilai semester 6.
+- [ ] Isi minimal satu nilai; semester 5 menyediakan satu mata kuliah dan semester 6 maksimal dua dari tiga mata kuliah.
 - [ ] Pastikan nilai D dan E tetap dapat disimpan dan dihitung.
 - [ ] Pastikan lebih dari dua nilai semester 6 ditolak.
 - [ ] Unggah transkrip PDF/JPG/PNG maksimal 5 MB dan unduh kembali.
