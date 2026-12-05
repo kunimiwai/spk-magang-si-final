@@ -56,7 +56,7 @@ API tersedia pada **http://localhost:4000/api**; layanan clustering hanya tersed
 - Python 3.12.
 - MySQL 8.4.
 - Atur DATABASE_URL, JWT_ACCESS_SECRET, CLUSTERING_URL, PRIVATE_UPLOAD_DIR, dan API_INTERNAL_URL.
-- Instal dependensi: **npm install**.
+- Instal dependensi: **npm ci**.
 - Generate Prisma Client: **npm run db:generate --workspace @spk-magang/api**.
 - Terapkan migrasi: **npm run db:migrate --workspace @spk-magang/api**.
 - Seed referensi dan Admin: jalankan script yang sama dengan perintah Docker dari direktori apps/api.
@@ -88,7 +88,7 @@ Skor akhir merupakan penjumlahan nilai normalisasi yang dikalikan bobot aktif. R
 - Build API: **npm run build --workspace @spk-magang/api**.
 - Build web: **npm run build --workspace @spk-magang/web**.
 - Clustering: pasang dependensi uji dengan **python -m pip install -r services/clustering/requirements-dev.txt**, lalu jalankan **pytest services/clustering**.
-- CI GitHub Actions menjalankan validasi skema Prisma, migrasi MySQL, pengujian algoritma API, build API/web, pengujian Python, validasi Docker Compose, dan build ketiga container.
+- CI GitHub Actions menjalankan instalasi terkunci melalui npm ci, audit dependensi produksi (gagal jika ada temuan high), validasi skema Prisma, migrasi MySQL, pengujian algoritma API, build API/web, pengujian Python, validasi Docker Compose, serta build dan smoke test stack lengkap.
 
 ## Status implementasi
 
