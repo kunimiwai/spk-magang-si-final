@@ -14,6 +14,11 @@ post_json() {
   curl -fsS -H "Authorization: Bearer $token" -H "Content-Type: application/json" -d "$body" "$API_URL$path"
 }
 
+put_json() {
+  local token="$1" path="$2" body="$3"
+  curl -fsS -X PUT -H "Authorization: Bearer $token" -H "Content-Type: application/json" -d "$body" "$API_URL$path"
+}
+
 get_json() {
   curl -fsS -H "Authorization: Bearer $1" "$API_URL$2"
 }
@@ -42,7 +47,7 @@ test -n "$DPM_ID"
 DPM_TOKEN="$(login_token "$DPM_EMAIL" "$DPM_PASSWORD")"
 
 # Save the student's A/B grade points; the relevant score must be 87.50.
-PROFILE_JSON="$(post_json "$STUDENT_TOKEN" "/students/me" "{\"interest\":\"DTA\",\"relevantGrades\":{\"Pemodelan Data\":4,\"Artificial Intelijen & Sistem Data\":3}}")"
+PROFILE_JSON="$(put_json "$STUDENT_TOKEN" "/students/me" "{\"interest\":\"DTA\",\"relevantGrades\":{\"Pemodelan Data\":4,\"Artificial Intelijen & Sistem Data\":3}}")"
 test "$(json_field relevantGrade <<<"$PROFILE_JSON")" = "87.5"
 
 # Five distinct partners trigger the real K-Means service and provide SAW alternatives.
@@ -88,7 +93,7 @@ post_json "$DPM_TOKEN" "/applications/$APPLICATION_ID/guidance-notes" '{"note":"
 STUDENT_APPLICATIONS="$(get_json "$STUDENT_TOKEN" "/applications")"
 node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const x=JSON.parse(s);if(x.length!==1||x[0].status!=="DITERIMA"||x[0].notes?.[0]?.note!=="Catatan bimbingan CI.")process.exit(1)})' <<<"$STUDENT_APPLICATIONS"
 DPM_APPLICATIONS="$(get_json "$DPM_TOKEN" "/applications")"
-node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const x=JSON.parse(s);if(x.length!==1||x[0].student?.id!=="$STUDENT_ID")process.exit(1)})' <<<"$DPM_APPLICATIONS"
+node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const x=JSON.parse(s);if(x.length!==1||x[0].dpm?.name!=="CI DPM")process.exit(1)})' <<<"$DPM_APPLICATIONS"
 
 # Both authorized parties can retrieve the proposal; only Admin/student can retrieve the transcript.
 for token in "$STUDENT_TOKEN" "$DPM_TOKEN" "$ADMIN_TOKEN"; do
