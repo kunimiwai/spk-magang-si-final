@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Post, Req, UseGuards } from "@nestjs/common";
 import { IsEmail, IsString, MaxLength, MinLength } from "class-validator";
 import { AuthService } from "./auth.service";
 import { AuthGuard, type AuthenticatedRequest } from "./auth.guard";
@@ -14,6 +14,7 @@ export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
   @Post("login")
+  @HttpCode(200)
   login(@Req() request: Request, @Body() body: LoginDto) {
     return this.auth.login(body.email, body.password, request.ip);
   }
