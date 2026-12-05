@@ -41,6 +41,14 @@ STUDENT_ID="$(json_field id <<<"$STUDENT_JSON")"
 test -n "$STUDENT_ID"
 STUDENT_TOKEN="$(login_token "$STUDENT_EMAIL" "$STUDENT_PASSWORD")"
 
+echo "Smoke check: create unrelated student account" >&2
+OTHER_STUDENT_EMAIL="ci-other-student@example.invalid"
+OTHER_STUDENT_PASSWORD="ci-other-student-password-2026"
+OTHER_STUDENT_JSON="$(post_json "$ADMIN_TOKEN" "/users" "{\"name\":\"CI Other Student\",\"email\":\"$OTHER_STUDENT_EMAIL\",\"password\":\"$OTHER_STUDENT_PASSWORD\",\"role\":\"MAHASISWA\",\"nim\":\"2026000002\",\"interest\":\"PSI\",\"entryYear\":2026}")"
+OTHER_STUDENT_ID="$(json_field id <<<"$OTHER_STUDENT_JSON")"
+test -n "$OTHER_STUDENT_ID"
+OTHER_STUDENT_TOKEN="$(login_token "$OTHER_STUDENT_EMAIL" "$OTHER_STUDENT_PASSWORD")"
+
 echo "Smoke check: create DPM account" >&2
 DPM_EMAIL="ci-dpm@example.invalid"
 DPM_PASSWORD="ci-dpm-password-2026"
@@ -48,6 +56,14 @@ DPM_JSON="$(post_json "$ADMIN_TOKEN" "/users" "{\"name\":\"CI DPM\",\"email\":\"
 DPM_ID="$(json_field id <<<"$DPM_JSON")"
 test -n "$DPM_ID"
 DPM_TOKEN="$(login_token "$DPM_EMAIL" "$DPM_PASSWORD")"
+
+echo "Smoke check: create unrelated DPM account" >&2
+OTHER_DPM_EMAIL="ci-other-dpm@example.invalid"
+OTHER_DPM_PASSWORD="ci-other-dpm-password-2026"
+OTHER_DPM_JSON="$(post_json "$ADMIN_TOKEN" "/users" "{\"name\":\"CI Other DPM\",\"email\":\"$OTHER_DPM_EMAIL\",\"password\":\"$OTHER_DPM_PASSWORD\",\"role\":\"DPM\"}")"
+OTHER_DPM_ID="$(json_field id <<<"$OTHER_DPM_JSON")"
+test -n "$OTHER_DPM_ID"
+OTHER_DPM_TOKEN="$(login_token "$OTHER_DPM_EMAIL" "$OTHER_DPM_PASSWORD")"
 
 echo "Smoke check: save student grades" >&2
 # Save the student's A/B grade points; the relevant score must be 87.50.
@@ -129,4 +145,16 @@ test "$status" = "403"
 status="$(curl -sS -o "$TMP_DIR/forbidden.json" -w '%{http_code}' -H "Authorization: Bearer $DPM_TOKEN" "$API_URL/students/$PROFILE_ID/transcript")"
 test "$status" = "403"
 
-echo "Full API workflow smoke test passed: accounts, grades, K-Means, SAW, applications, private documents, DPM guidance, and role boundaries."
+# Verify object-level ownership: another student and another DPM cannot access this case.
+status="$(curl -sS -o "$TMP_DIR/forbidden.json" -w '%{http_code}' -H "Authorization: Bearer $OTHER_STUDENT_TOKEN" "$API_URL/applications/$APPLICATION_ID/proposal")"
+test "$status" = "403"
+status="$(curl -sS -o "$TMP_DIR/forbidden.json" -w '%{http_code}' -H "Authorization: Bearer $OTHER_STUDENT_TOKEN" "$API_URL/applications/$APPLICATION_ID/proposal/preview")"
+test "$status" = "403"
+status="$(curl -sS -o "$TMP_DIR/forbidden.json" -w '%{http_code}' -H "Authorization: Bearer $OTHER_DPM_TOKEN" "$API_URL/applications/$APPLICATION_ID/proposal")"
+test "$status" = "403"
+status="$(curl -sS -o "$TMP_DIR/forbidden.json" -w '%{http_code}' -H "Authorization: Bearer $OTHER_DPM_TOKEN" -H "Content-Type: application/json" -d '{"note":"Percobaan akses lintas DPM"}' "$API_URL/applications/$APPLICATION_ID/guidance-notes")"
+test "$status" = "403"
+OTHER_DPM_APPLICATIONS="$(get_json "$OTHER_DPM_TOKEN" "/applications")"
+node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const x=JSON.parse(s);if(x.length!==0)process.exit(1)})' <<<"$OTHER_DPM_APPLICATIONS"
+
+echo "Full API workflow smoke test passed: accounts, grades, K-Means, SAW, applications, private documents, role boundaries, and record ownership."
