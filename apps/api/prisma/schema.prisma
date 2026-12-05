@@ -92,7 +92,7 @@ model DpmProfile {
 
 model Partner {
   id                 String              @id @default(cuid()) @db.VarChar(30)
-  name               String              @db.VarChar(200)
+  name               String              @unique @db.VarChar(200)
   category           String?             @db.VarChar(100)
   address            String?             @db.VarChar(500)
   distanceKm         Decimal?            @map("distance_km") @db.Decimal(8, 2)
