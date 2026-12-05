@@ -1,5 +1,6 @@
 from fastapi.testclient import TestClient
-from main import app
+from main import app, silhouette
+import numpy as np
 
 client = TestClient(app)
 
@@ -48,3 +49,8 @@ def test_rejects_scores_outside_scale():
         "clusters": 2,
     })
     assert response.status_code == 422
+
+
+def test_singleton_cluster_has_zero_silhouette_contribution():
+    matrix = np.asarray([[0.0, 0.0], [0.1, 0.1], [10.0, 10.0]])
+    assert silhouette(matrix, [0, 0, 1]) == 0.0
