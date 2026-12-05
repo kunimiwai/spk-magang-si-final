@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Post, Req, UploadedFile, UseGuards, UseInterceptors, StreamableFile, Header } from "@nestjs/common";
+import { Controller, Get, Param, Post, Req, UploadedFile, UseGuards, UseInterceptors, StreamableFile } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { memoryStorage } from "multer";
 import { AuthGuard, type AuthenticatedRequest } from "../auth/auth.guard";
@@ -16,11 +16,10 @@ export class ProposalController {
   }
 
   @Get()
-  @Header("Content-Type", "application/pdf")
   async download(@Req() request: AuthenticatedRequest, @Param("id") id: string) {
     const file = await this.storage.download(request.user!, id);
     return new StreamableFile(file.stream, {
-      type: "application/pdf",
+      type: file.type,
       disposition: 'attachment; filename="' + file.filename + '"',
     });
   }
