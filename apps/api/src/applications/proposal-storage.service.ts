@@ -44,7 +44,7 @@ export class ProposalStorageService {
     await writeFile(join(root, key), file.buffer, { flag: "wx", mode: 0o600 });
     try {
       const updated = await this.prisma.application.update({ where: { id: applicationId }, data: { proposalPath: key } });
-      if (application.proposalPath && /^proposal-[a-f0-9-]+\\.(pdf|docx)$/.test(application.proposalPath)) {
+      if (application.proposalPath && /^proposal-[a-f0-9-]+\.(pdf|docx)$/.test(application.proposalPath)) {
         await unlink(join(root, application.proposalPath)).catch(() => undefined);
       }
       return updated;
