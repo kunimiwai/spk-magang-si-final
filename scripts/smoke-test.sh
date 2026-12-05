@@ -24,6 +24,7 @@ get_json() {
 }
 
 login_token() {
+  echo "Smoke check: login $1" >&2
   curl -fsS -H "Content-Type: application/json" \
     -d "{\"email\":\"$1\",\"password\":\"$2\"}" "$API_URL/auth/login" |
     node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(JSON.parse(s).accessToken))'
@@ -32,6 +33,7 @@ login_token() {
 ADMIN_TOKEN="$(login_token "$BOOTSTRAP_ADMIN_EMAIL" "$BOOTSTRAP_ADMIN_PASSWORD")"
 
 # Create one student and one DPM without importing any demo identities.
+echo "Smoke check: create student account" >&2
 STUDENT_EMAIL="ci-student@example.invalid"
 STUDENT_PASSWORD="ci-student-password-2026"
 STUDENT_JSON="$(post_json "$ADMIN_TOKEN" "/users" "{\"name\":\"CI Student\",\"email\":\"$STUDENT_EMAIL\",\"password\":\"$STUDENT_PASSWORD\",\"role\":\"MAHASISWA\",\"nim\":\"2026000001\",\"interest\":\"DTA\",\"entryYear\":2026}")"
@@ -39,6 +41,7 @@ STUDENT_ID="$(json_field id <<<"$STUDENT_JSON")"
 test -n "$STUDENT_ID"
 STUDENT_TOKEN="$(login_token "$STUDENT_EMAIL" "$STUDENT_PASSWORD")"
 
+echo "Smoke check: create DPM account" >&2
 DPM_EMAIL="ci-dpm@example.invalid"
 DPM_PASSWORD="ci-dpm-password-2026"
 DPM_JSON="$(post_json "$ADMIN_TOKEN" "/users" "{\"name\":\"CI DPM\",\"email\":\"$DPM_EMAIL\",\"password\":\"$DPM_PASSWORD\",\"role\":\"DPM\"}")"
@@ -46,10 +49,12 @@ DPM_ID="$(json_field id <<<"$DPM_JSON")"
 test -n "$DPM_ID"
 DPM_TOKEN="$(login_token "$DPM_EMAIL" "$DPM_PASSWORD")"
 
+echo "Smoke check: save student grades" >&2
 # Save the student's A/B grade points; the relevant score must be 87.50.
 PROFILE_JSON="$(put_json "$STUDENT_TOKEN" "/students/me" "{\"interest\":\"DTA\",\"relevantGrades\":{\"Pemodelan Data\":4,\"Artificial Intelijen & Sistem Data\":3}}")"
 test "$(json_field relevantGrade <<<"$PROFILE_JSON")" = "87.5"
 
+echo "Smoke check: create partners and trigger K-Means" >&2
 # Five distinct partners trigger the real K-Means service and provide SAW alternatives.
 for i in 1 2 3 4 5; do
   case "$i" in
@@ -65,6 +70,7 @@ done
 CLUSTER_JSON="$(get_json "$ADMIN_TOKEN" "/analysis/kmeans/latest")"
 node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const x=JSON.parse(s);if(!x||x.assignments?.length!==5||!x.run?.parameters?.evaluation?.length)process.exit(1)})' <<<"$CLUSTER_JSON"
 
+echo "Smoke check: calculate personal SAW recommendations" >&2
 RECOMMENDATION_JSON="$(get_json "$STUDENT_TOKEN" "/recommendations/me")"
 node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const x=JSON.parse(s);if(x.relevantGrade!==87.5||x.items?.length!==5||!x.items[0].partner?.id)process.exit(1)})' <<<"$RECOMMENDATION_JSON"
 PARTNER_ID="$(json_field items.0.partner.id <<<"$RECOMMENDATION_JSON")"
@@ -72,6 +78,7 @@ PARTNER_ID="$(json_field items.0.partner.id <<<"$RECOMMENDATION_JSON")"
 ALL_SAW_JSON="$(post_json "$ADMIN_TOKEN" "/recommendations/run-all" "{}")"
 node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const x=JSON.parse(s);if(x.total!==1||x.results?.[0]?.result?.items?.length!==5)process.exit(1)})' <<<"$ALL_SAW_JSON"
 
+echo "Smoke check: documents and application workflow" >&2
 # Exercise private transcript/proposal storage and the complete application state machine.
 printf '%%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%%%EOF\n' > "$TMP_DIR/document.pdf"
 curl -fsS -H "Authorization: Bearer $STUDENT_TOKEN" -F "file=@$TMP_DIR/document.pdf;type=application/pdf" \
