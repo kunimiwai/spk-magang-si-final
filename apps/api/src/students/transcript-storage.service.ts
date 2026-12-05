@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { createReadStream } from "node:fs";
-import { mkdir, writeFile } from "node:fs/promises";
+import { chmod, mkdir, unlink, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { extname, join, resolve } from "node:path";
 import { UserRole } from "@prisma/client";
@@ -32,10 +32,21 @@ export class TranscriptStorageService {
     const profile = await this.prisma.studentProfile.findUnique({ where: { userId: user.sub } });
     if (!profile) throw new NotFoundException("Profil mahasiswa tidak ditemukan");
     const key = "transcript-" + randomUUID() + MIME_EXT[file.mimetype];
-    await mkdir(this.root(), { recursive: true });
-    await writeFile(join(this.root(), key), bytes, { flag: "wx", mode: 0o600 });
-    return this.prisma.studentProfile.update({ where: { userId: user.sub }, data: { transcriptPath: key },
-      select: { id: true, nim: true, transcriptPath: true } });
+    const root = this.root();
+    await mkdir(root, { recursive: true, mode: 0o700 });
+    await chmod(root, 0o700);
+    await writeFile(join(root, key), bytes, { flag: "wx", mode: 0o600 });
+    try {
+      const updated = await this.prisma.studentProfile.update({ where: { userId: user.sub }, data: { transcriptPath: key },
+        select: { id: true, nim: true, transcriptPath: true } });
+      if (profile.transcriptPath && /^transcript-[a-f0-9-]+\\.(pdf|jpg|png)$/.test(profile.transcriptPath)) {
+        await unlink(join(root, profile.transcriptPath)).catch(() => undefined);
+      }
+      return updated;
+    } catch (error) {
+      await unlink(join(root, key)).catch(() => undefined);
+      throw error;
+    }
   }
 
   async download(user: AuthPrincipal, studentId?: string) {
