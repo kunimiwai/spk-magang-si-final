@@ -105,6 +105,11 @@ export default function HomePage() {
     loader().catch(e => setError(e.message));
   }, [user, page, loadAdmin, loadStudent, loadDpm]);
 
+  useEffect(() => {
+    if (!user || user.role !== "ADMIN" || page !== "Analisis K-Means") return;
+    api<any>("analysis/kmeans/latest").then(setCluster).catch(e => setError(e.message));
+  }, [user, page]);
+
   const act = async (fn: () => Promise<any>, success: string) => {
     setBusy(true); setError(""); setNotice("");
     try {
