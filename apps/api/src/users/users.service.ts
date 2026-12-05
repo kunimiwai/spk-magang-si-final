@@ -102,7 +102,7 @@ export class UsersService {
     if (!input.name.trim() || input.name.length > 150) throw new BadRequestException("Nama akun wajib diisi dan maksimal 150 karakter");
     if (input.password.length < 12 || input.password.length > 128) throw new BadRequestException("Kata sandi harus 12 sampai 128 karakter");
     const email = input.email.trim().toLowerCase();
-    if (email.length > 190 || !/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email)) throw new BadRequestException("Format email tidak valid");
+    if (email.length > 190 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new BadRequestException("Format email tidak valid");
     if (await this.prisma.user.findUnique({ where: { email } })) throw new ConflictException("Email sudah digunakan");
     if (input.role === UserRole.MAHASISWA && input.nim && await this.prisma.studentProfile.findUnique({ where: { nim: input.nim } })) {
       throw new ConflictException("NIM sudah terdaftar");
@@ -110,7 +110,7 @@ export class UsersService {
     if (input.role === UserRole.DPM && input.nidn && await this.prisma.dpmProfile.findUnique({ where: { nidn: input.nidn } })) {
       throw new ConflictException("NIDN sudah terdaftar");
     }
-    if (input.role === UserRole.MAHASISWA && (!input.nim || !/^\\d{8,14}$/.test(input.nim) || !["DTA", "PSI", "SIA"].includes(input.interest ?? "") || !Number.isInteger(input.entryYear) || (input.entryYear ?? 0) < 2000 || (input.entryYear ?? 0) > 2099)) {
+    if (input.role === UserRole.MAHASISWA && (!input.nim || !/^\d{8,14}$/.test(input.nim) || !["DTA", "PSI", "SIA"].includes(input.interest ?? "") || !Number.isInteger(input.entryYear) || (input.entryYear ?? 0) < 2000 || (input.entryYear ?? 0) > 2099)) {
       throw new BadRequestException("Profil mahasiswa memerlukan NIM 8-14 digit, peminatan DTA/PSI/SIA, dan angkatan 2000-2099");
     }
     if (input.role === UserRole.DPM && !input.nidn) throw new BadRequestException("Profil DPM memerlukan NIDN");
