@@ -39,7 +39,7 @@ export class TranscriptStorageService {
     try {
       const updated = await this.prisma.studentProfile.update({ where: { userId: user.sub }, data: { transcriptPath: key },
         select: { id: true, nim: true, transcriptPath: true } });
-      if (profile.transcriptPath && /^transcript-[a-f0-9-]+\\.(pdf|jpg|png)$/.test(profile.transcriptPath)) {
+      if (profile.transcriptPath && /^transcript-[a-f0-9-]+\.(pdf|jpg|png)$/.test(profile.transcriptPath)) {
         await unlink(join(root, profile.transcriptPath)).catch(() => undefined);
       }
       return updated;
