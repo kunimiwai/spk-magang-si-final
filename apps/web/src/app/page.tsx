@@ -77,8 +77,8 @@ export default function HomePage() {
     setApplications(values[3] || []);
     setAccounts(values[4].items || []); setAccountTotal(values[4].total || 0);
     setCriteria(values[5]);
-    if (values[4]?.weightVersion?.weights) {
-      setWeights(Object.fromEntries(values[4].weightVersion.weights.map((w: AnyRow) => [w.code, Number(w.weight)])));
+    if (values[5]?.weightVersion?.weights) {
+      setWeights(Object.fromEntries(values[5].weightVersion.weights.map((w: AnyRow) => [w.code, Number(w.weight)])));
     }
   }, [studentPage, partnerPage, accountPage]);
   const loadStudent = useCallback(async () => {
