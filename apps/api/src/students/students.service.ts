@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
-import { calculateRelevantGrade, INTERESTS, SUBJECTS, type Interest } from "./student-subjects";
+import { calculateRelevantGrade, validateRelevantGrades, type Interest } from "./student-subjects";
 
 @Injectable()
 export class StudentsService {
@@ -14,14 +14,8 @@ export class StudentsService {
   }
 
   async updateOwnProfile(userId: string, input: { interest: Interest; relevantGrades: Record<string, number> }) {
-    if (!INTERESTS.includes(input.interest)) throw new BadRequestException("Peminatan tidak valid");
-    const allowed = new Set(SUBJECTS[input.interest]);
-    const entries = Object.entries(input.relevantGrades ?? {});
-    if (entries.some(([subject, grade]) => !allowed.has(subject) || !Number.isFinite(grade) || grade < 0 || grade > 4)) {
-      throw new BadRequestException("Mata kuliah atau bobot nilai tidak sesuai katalog peminatan");
-    }
-    if (entries.length === 0) throw new BadRequestException("Isi minimal satu nilai mata kuliah peminatan");
-    if (entries.length > 4) throw new BadRequestException("Maksimal empat mata kuliah peminatan");
+    try { validateRelevantGrades(input.interest, input.relevantGrades ?? {}); }
+    catch (error) { throw new BadRequestException(error instanceof Error ? error.message : "Nilai mata kuliah tidak valid"); }
     const relevantGrade = calculateRelevantGrade(input.relevantGrades ?? {});
     const updated = await this.prisma.studentProfile.update({
       where: { userId },
