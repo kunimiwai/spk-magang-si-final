@@ -318,7 +318,7 @@ export default function HomePage() {
         </Panel>
         <Panel title="Uji sensitivitas bobot"><Table headers={["Kriteria","Skenario","Peringkat 1 sama dengan dasar"]}>{(recommendations?.sensitivity||[]).flatMap((s:AnyRow)=>s.scenarios.map((x:AnyRow)=><tr key={s.criterion+x.factor}><td>{s.criterion}</td><td>{x.factor>1?"+20%":"-20%"}</td><td>{x.matchesBase?"Ya":"Tidak"}</td></tr>))}</Table></Panel>
       </>;
-      if (page === "Pengajuan Saya") return <Panel title="Riwayat pengajuan"><Table headers={["Mitra","Status","Proposal","Aksi"]}>{applications.map(a=><tr key={a.id}><td>{a.partner?.name}</td><td><Status value={a.status}/></td><td>{a.proposalPath?"Sudah diunggah":"Belum diunggah"}</td><td>{["MENUNGGU_PEMERIKSAAN","PERLU_PERBAIKAN"].includes(a.status)&&<label className="upload">Unggah PDF/DOCX<input type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e=>upload(a.id,e.target.files?.[0])}/></label>}{a.proposalPath&&<Btn secondary onClick={()=>download(a.id)}>Unduh</Btn>}</td></tr>)}</Table><p className="muted">Pengajuan aktif diproses satu per satu. Jika ditolak, mahasiswa dapat mengajukan ke mitra lain.</p></Panel>;
+      if (page === "Pengajuan Saya") return <Panel title="Riwayat pengajuan"><Table headers={["Mitra","Status","Tahapan proses","Proposal","Aksi"]}>{applications.map(a=><tr key={a.id}><td>{a.partner?.name}</td><td><Status value={a.status}/></td><td><ApplicationProgress application={a}/></td><td>{a.proposalPath?"Sudah diunggah":"Belum diunggah"}</td><td>{["MENUNGGU_PEMERIKSAAN","PERLU_PERBAIKAN"].includes(a.status)&&<label className="upload">Unggah PDF/DOCX<input type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e=>upload(a.id,e.target.files?.[0])}/></label>}{a.proposalPath&&<Btn secondary onClick={()=>download(a.id)}>Unduh</Btn>}</td></tr>)}</Table><p className="muted">Pengajuan aktif diproses satu per satu. Jika ditolak, mahasiswa dapat mengajukan ke mitra lain.</p></Panel>;
       if (page === "Catatan DPM") return <>
         <Panel title="Dosen Pembimbing Magang">{applications.filter(a=>a.dpm).length?applications.filter(a=>a.dpm).map(a=><article className="note-card" key={a.id}><b>{a.dpm.name}</b><p>Membimbing magang di {a.partner?.name}</p></article>):<p className="muted">Belum ada DPM. DPM ditetapkan Admin/Prodi setelah mitra menerima pengajuanmu.</p>}</Panel>
         <Panel title="Catatan dari DPM">{applications.flatMap(a=>(a.notes||[]).map((n:AnyRow)=><article className="note-card" key={n.id}><b>{a.dpm?.name||"DPM"} · {a.partner?.name}</b><p>{n.note}</p><small>{new Date(n.createdAt).toLocaleString("id-ID")}</small></article>))}{applications.some(a=>(a.notes||[]).length>0)?null:<p className="muted">Belum ada catatan dari DPM.</p>}</Panel>
@@ -350,6 +350,21 @@ function PageControls({ page, pageSize, total, onChange }: { page: number; pageS
     <span className="muted">Halaman {page} dari {pages} · {total} data</span>
     <Btn secondary disabled={page>=pages} onClick={()=>onChange(page+1)}>Selanjutnya</Btn>
   </div>;
+}
+
+function ApplicationProgress({ application }: { application: AnyRow }) {
+  const status = application.status as string;
+  const reviewed = ["LENGKAP", "DITERUSKAN", "DITERIMA", "DITOLAK"].includes(status);
+  const forwarded = ["DITERUSKAN", "DITERIMA", "DITOLAK"].includes(status);
+  const decided = status === "DITERIMA" || status === "DITOLAK";
+  const steps = [
+    { label: "Diajukan", done: true },
+    { label: "Berkas diperiksa", done: reviewed, warning: status === "PERLU_PERBAIKAN" },
+    { label: "Diteruskan ke mitra", done: forwarded },
+    { label: status === "DITOLAK" ? "Ditolak mitra" : "Keputusan mitra", done: decided, failed: status === "DITOLAK" },
+    { label: "DPM ditetapkan", done: Boolean(application.dpm) },
+  ];
+  return <div className="progress-steps">{steps.map((step,index)=><span key={step.label} className={step.failed?"failed":step.warning?"warning-step":step.done?"complete":""}>{step.done?(step.failed?"×":"✓"):"○"} {step.label}</span>)}</div>;
 }
 
 function DpmAssign({ accounts, onAssign }: { accounts: AnyRow[]; onAssign: (id: string)=>void }) {
