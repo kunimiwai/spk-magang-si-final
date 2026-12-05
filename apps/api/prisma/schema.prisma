@@ -191,7 +191,7 @@ model RecommendationRun {
   id              String   @id @default(cuid()) @db.VarChar(30)
   studentId       String   @map("student_id") @db.VarChar(30)
   weightVersionId String?  @map("weight_version_id") @db.VarChar(30)
-  inputSnapshot   Json
+  inputSnapshot   Json     @map("input_snapshot")
   createdAt       DateTime @default(now()) @map("created_at")
 
   student User @relation("StudentRecommendations", fields: [studentId], references: [id], onDelete: Restrict)
