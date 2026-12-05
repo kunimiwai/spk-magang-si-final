@@ -20,20 +20,25 @@ export class ApplicationsService {
 
   async create(user: AuthPrincipal, partnerId: string) {
     if (user.role !== UserRole.MAHASISWA) throw new ForbiddenException();
-    const student = await this.prisma.studentProfile.findUnique({ where: { userId: user.sub } });
-    if (!student) throw new BadRequestException("Profil mahasiswa belum lengkap");
-    const partner = await this.prisma.partner.findUnique({ where: { id: partnerId } });
-    if (!partner || !partner.isActive || partner.availability === PartnerAvailability.TIDAK_TERSEDIA) {
-      throw new BadRequestException("Mitra tidak tersedia untuk pengajuan");
-    }
-    const active = await this.prisma.application.findFirst({
-      where: { studentId: user.sub, status: { in: ACTIVE_STATUSES } },
+    const created = await this.prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT id FROM users WHERE id = ${user.sub} AND is_active = 1 FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM partners WHERE id = ${partnerId} FOR UPDATE`;
+      const student = await tx.studentProfile.findUnique({ where: { userId: user.sub } });
+      if (!student) throw new BadRequestException("Profil mahasiswa belum lengkap");
+      const partner = await tx.partner.findUnique({ where: { id: partnerId } });
+      if (!partner || !partner.isActive || partner.availability === PartnerAvailability.TIDAK_TERSEDIA) {
+        throw new BadRequestException("Mitra tidak tersedia untuk pengajuan");
+      }
+      const active = await tx.application.findFirst({
+        where: { studentId: user.sub, status: { in: ACTIVE_STATUSES } },
+      });
+      if (active) throw new BadRequestException("Masih terdapat pengajuan aktif yang sedang diproses");
+      return tx.application.create({
+        data: { studentId: user.sub, partnerId, interestSnapshot: student.interest },
+      });
     });
-    if (active) throw new BadRequestException("Masih terdapat pengajuan aktif yang sedang diproses");
-    const created = await this.prisma.application.create({
-      data: { studentId: user.sub, partnerId, interestSnapshot: student.interest },
-    });
-    await this.notifications.notifyRole(UserRole.ADMIN, "Mahasiswa mengajukan magang ke " + partner.name + ". Berkas perlu diperiksa.", "applications");
+    const partner = await this.prisma.partner.findUnique({ where: { id: partnerId }, select: { name: true } });
+    await this.notifications.notifyRole(UserRole.ADMIN, "Mahasiswa mengajukan magang ke " + (partner?.name ?? "mitra") + ". Berkas perlu diperiksa.", "applications");
     await this.audit.record(user.sub, "APPLICATION_CREATED", "application", created.id, { partnerId });
     return created;
   }
@@ -68,9 +73,12 @@ export class ApplicationsService {
     if (status === ApplicationStatus.LENGKAP && !current.proposalPath) {
       throw new BadRequestException("Proposal wajib diunggah sebelum berkas dinyatakan lengkap");
     }
-    const updated = await this.prisma.application.update({
-      where: { id }, data: { status, partnerDecisionNote: note?.trim() || null },
+    const changed = await this.prisma.application.updateMany({
+      where: { id, status: current.status, ...(status === ApplicationStatus.LENGKAP ? { proposalPath: { not: null } } : {}) },
+      data: { status, partnerDecisionNote: note?.trim() || null },
     });
+    if (changed.count !== 1) throw new BadRequestException("Pengajuan telah berubah. Muat ulang data sebelum mencoba lagi");
+    const updated = await this.prisma.application.findUniqueOrThrow({ where: { id } });
     await this.notifications.notifyUser(current.studentId,
       status === ApplicationStatus.LENGKAP
         ? "Berkas pengajuan ke " + current.partner.name + " dinyatakan lengkap."
@@ -86,9 +94,12 @@ export class ApplicationsService {
     if (current.status !== ApplicationStatus.LENGKAP || !current.proposalPath) {
       throw new BadRequestException("Pengajuan harus lengkap dan memiliki proposal sebelum diteruskan");
     }
-    const updated = await this.prisma.application.update({
-      where: { id }, data: { status: ApplicationStatus.DITERUSKAN, forwardedAt: new Date() },
+    const changed = await this.prisma.application.updateMany({
+      where: { id, status: ApplicationStatus.LENGKAP, proposalPath: { not: null } },
+      data: { status: ApplicationStatus.DITERUSKAN, forwardedAt: new Date() },
     });
+    if (changed.count !== 1) throw new BadRequestException("Pengajuan telah berubah. Muat ulang data sebelum mencoba lagi");
+    const updated = await this.prisma.application.findUniqueOrThrow({ where: { id } });
     await this.notifications.notifyUser(current.studentId, "Proposal telah diteruskan ke " + current.partner.name + ". Menunggu keputusan mitra.", "applications");
     await this.audit.record(actorId, "APPLICATION_FORWARDED", "application", id);
     return updated;
@@ -100,13 +111,13 @@ export class ApplicationsService {
     if (current.status !== ApplicationStatus.DITERUSKAN) {
       throw new BadRequestException("Keputusan mitra hanya dapat dicatat setelah proposal diteruskan");
     }
-    const updated = await this.prisma.application.update({
-      where: { id },
-      data: {
-        status: decision === "DITERIMA" ? ApplicationStatus.DITERIMA : ApplicationStatus.DITOLAK,
-        partnerDecisionAt: new Date(), partnerDecisionNote: note?.trim() || null,
-      },
+    const updatedStatus = decision === "DITERIMA" ? ApplicationStatus.DITERIMA : ApplicationStatus.DITOLAK;
+    const changed = await this.prisma.application.updateMany({
+      where: { id, status: ApplicationStatus.DITERUSKAN },
+      data: { status: updatedStatus, partnerDecisionAt: new Date(), partnerDecisionNote: note?.trim() || null },
     });
+    if (changed.count !== 1) throw new BadRequestException("Keputusan mitra telah dicatat oleh proses lain");
+    const updated = await this.prisma.application.findUniqueOrThrow({ where: { id } });
     await this.notifications.notifyUser(current.studentId,
       decision === "DITERIMA"
         ? "Selamat, kamu diterima di " + current.partner.name + ". Menunggu penetapan DPM."
@@ -122,11 +133,20 @@ export class ApplicationsService {
     if (current.status !== ApplicationStatus.DITERIMA) {
       throw new BadRequestException("DPM hanya dapat ditetapkan setelah mahasiswa diterima mitra");
     }
+    if (current.dpmUserId) {
+      const previousDpm = await this.prisma.user.findUnique({ where: { id: current.dpmUserId }, select: { isActive: true } });
+      if (previousDpm?.isActive) throw new BadRequestException("DPM aktif sudah ditetapkan pada pengajuan ini");
+    }
     const dpm = await this.prisma.user.findFirst({
       where: { id: dpmUserId, role: UserRole.DPM, isActive: true, dpmProfile: { isActive: true } },
     });
     if (!dpm) throw new BadRequestException("Akun DPM tidak aktif atau tidak ditemukan");
-    const updated = await this.prisma.application.update({ where: { id }, data: { dpmUserId } });
+    const changed = await this.prisma.application.updateMany({
+      where: { id, status: ApplicationStatus.DITERIMA, dpmUserId: current.dpmUserId },
+      data: { dpmUserId },
+    });
+    if (changed.count !== 1) throw new BadRequestException("Penetapan DPM telah berubah. Muat ulang data sebelum mencoba lagi");
+    const updated = await this.prisma.application.findUniqueOrThrow({ where: { id } });
     await this.notifications.notifyUser(current.studentId, "DPM kamu telah ditetapkan: " + dpm.name + ".", "applications");
     await this.notifications.notifyUser(dpm.id, current.student.name + " ditetapkan sebagai mahasiswa bimbinganmu di " + current.partner.name + ".", "applications");
     await this.audit.record(actorId, "DPM_ASSIGNED", "application", id, { dpmUserId });
