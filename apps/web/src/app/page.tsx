@@ -56,7 +56,7 @@ export default function HomePage() {
   const [partner, setPartner] = useState<AnyRow>({ name: "", category: "", address: "", sourceDescription: "", distanceKm: 5, minimumGrade: 70, availability: "PERLU_KONFIRMASI", verification: "BELUM_ADA", scoreDta: 50, scorePsi: 50, scoreSia: 50 });
   const [editingPartnerId, setEditingPartnerId] = useState<string | null>(null);
   const [account, setAccount] = useState<AnyRow>({ name: "", email: "", password: "", role: "MAHASISWA", nim: "", interest: "DTA", entryYear: 2026, nidn: "" });
-  const [editingAccountId, setEditingAccountId] = useState<string | null>(null);
+  const [editingAccountId, setEditingAccountId] = useState<string | null>(null);\n  const [importResult, setImportResult] = useState<AnyRow | null>(null);
 
   const loadAdmin = useCallback(async () => {
     const values = await Promise.all([
@@ -149,6 +149,16 @@ export default function HomePage() {
     await act(() => api("applications/" + id + "/proposal", { method: "POST", body: form }), "Proposal berhasil diunggah.");
   };
 
+  const importStudents = async (file?: File) => {
+    if (!file) return;
+    const form = new FormData(); form.append("file", file);
+    await act(async () => {
+      const result = await api<any>("users/import-students", { method: "POST", body: form });
+      setImportResult(result);
+      return result;
+    }, "Proses impor mahasiswa selesai.");
+  };
+
   const adminNav = ["Dashboard", "Data Mahasiswa", "Data Tempat Magang", "Kriteria dan Bobot", "Analisis K-Means", "Hasil Rekomendasi", "Pengajuan dan DPM", "Kelola Akun", "Basis Data MySQL"];
   const nav = user?.role === "ADMIN" ? adminNav : user?.role === "MAHASISWA" ? ["Profil dan Nilai", "Rekomendasi", "Pengajuan Saya", "Catatan DPM"] : ["Mahasiswa Bimbingan"];
 
@@ -193,6 +203,14 @@ export default function HomePage() {
           {account.role==="DPM"&&<label className="field"><span>NIDN</span><input required value={account.nidn} onChange={e=>setAccount({...account,nidn:e.target.value})}/></label>}</>}
           <div className="full"><button className="btn">{editingAccountId?"Simpan perubahan":"Buat akun"}</button>{editingAccountId&&<button className="btn secondary" type="button" onClick={()=>{setEditingAccountId(null);setAccount({name:"",email:"",password:"",role:"MAHASISWA",nim:"",interest:"DTA",entryYear:2026,nidn:""});}}>Batal</button>}</div>
         </form></Panel>
+        <Panel title="Impor mahasiswa dari Excel/CSV">
+          <p className="muted">Format kolom: nim, nama, angkatan, peminatan (DTA/PSI/SIA), serta opsional email dan password. Format file: XLSX, XLS, atau CSV; maksimal 500 baris dan 5 MB. Jika email kosong, sistem menggunakan NIM@spk.test. Jika password kosong, sistem membuat kata sandi sementara acak.</p>
+          <label className="upload">Pilih file Excel/CSV<input type="file" accept=".xlsx,.xls,.csv" onChange={e=>importStudents(e.target.files?.[0])}/></label>
+          {importResult&&<div className="note-card"><b>Hasil impor: {importResult.created} akun dibuat, {importResult.failed} baris gagal.</b>
+            {importResult.credentials?.length>0&&<><p className="warning">Simpan kata sandi sementara berikut sekarang. Nilai ini hanya ditampilkan pada hasil impor dan tidak dapat dipulihkan dari sistem.</p><Table headers={["NIM","Email","Kata sandi sementara"]}>{importResult.credentials.map((item:AnyRow)=><tr key={item.nim}><td>{item.nim}</td><td>{item.email}</td><td><code>{item.temporaryPassword}</code></td></tr>)}</Table></>}
+            {importResult.errors?.length>0&&<ul>{importResult.errors.map((item:string,index:number)=><li key={index}>{item}</li>)}</ul>}
+          </div>}
+        </Panel>
         <Panel title="Daftar akun"><Table headers={["Nama","Email","Peran","Status","Aksi"]}>{accounts.map(a=><tr key={a.id}><td>{a.name}</td><td>{a.email}</td><td>{a.role}</td><td>{a.isActive?"Aktif":"Nonaktif"}</td><td>{a.isActive&&<><Btn secondary onClick={()=>{setEditingAccountId(a.id);setAccount({name:a.name,email:a.email,password:"",role:a.role});window.scrollTo({top:0,behavior:"smooth"});}}>Edit</Btn><Btn secondary onClick={()=>act(()=>api("users/"+a.id,{method:"DELETE"}),"Akun dinonaktifkan.")}>Nonaktifkan</Btn></>}</td></tr>)}</Table></Panel>
       </>;
       if (page === "Basis Data MySQL") return <Panel title="Struktur basis data"><p>MySQL 8.4 dengan Prisma. Entitas: users, student_profiles, dpm_profiles, partners, criteria, weight_versions, criterion_weights, cluster_runs, cluster_results, recommendation_runs, recommendation_results, applications, guidance_notes, notifications, dan audit_logs.</p><p className="muted">Skema berada pada apps/api/prisma/schema.prisma. Data contoh HTML tidak dimasukkan sebagai data operasional.</p></Panel>;
