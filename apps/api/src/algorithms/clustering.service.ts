@@ -8,6 +8,24 @@ import { AuditService } from "../audit/audit.service";
 export class ClusteringService {
   constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
 
+  async latest() {
+    const run = await this.prisma.clusterRun.findFirst({
+      where: { status: "SUCCESS" },
+      orderBy: { createdAt: "desc" },
+      include: { results: { include: { partner: { select: { name: true } } }, orderBy: { clusterNo: "asc" } } },
+    });
+    if (!run) return null;
+    return {
+      run,
+      assignments: run.results.map(result => ({
+        id: result.partnerId,
+        name: result.partner.name,
+        cluster: result.clusterNo,
+        interest: result.clusterLabel ?? "BELUM_DIPETAKAN",
+      })),
+    };
+  }
+
   async run(clusterCount: number, actorId: string) {
     const partners = await this.prisma.partner.findMany({
       where: { isActive: true, scoreDta: { not: null }, scorePsi: { not: null }, scoreSia: { not: null } },
