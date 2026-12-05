@@ -20,6 +20,7 @@ export class StudentsService {
     if (entries.some(([subject, grade]) => !allowed.has(subject) || !Number.isFinite(grade) || grade < 0 || grade > 4)) {
       throw new BadRequestException("Mata kuliah atau bobot nilai tidak sesuai katalog peminatan");
     }
+    if (entries.length === 0) throw new BadRequestException("Isi minimal satu nilai mata kuliah peminatan");
     if (entries.length > 4) throw new BadRequestException("Maksimal empat mata kuliah peminatan");
     const relevantGrade = calculateRelevantGrade(input.relevantGrades ?? {});
     const updated = await this.prisma.studentProfile.update({
