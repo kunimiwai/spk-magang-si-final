@@ -37,12 +37,18 @@ export class TranscriptStorageService {
     await chmod(root, 0o700);
     await writeFile(join(root, key), bytes, { flag: "wx", mode: 0o600 });
     try {
-      const updated = await this.prisma.studentProfile.update({ where: { userId: user.sub }, data: { transcriptPath: key },
-        select: { id: true, nim: true, transcriptPath: true } });
+      const updated = await this.prisma.studentProfile.updateMany({
+        where: { userId: user.sub, transcriptPath: profile.transcriptPath },
+        data: { transcriptPath: key },
+      });
+      if (updated.count !== 1) throw new BadRequestException("Transkrip berubah; silakan unggah kembali");
       if (profile.transcriptPath && /^transcript-[a-f0-9-]+\.(pdf|jpg|png)$/.test(profile.transcriptPath)) {
         await unlink(join(root, profile.transcriptPath)).catch(() => undefined);
       }
-      return updated;
+      return this.prisma.studentProfile.findUnique({
+        where: { userId: user.sub },
+        select: { id: true, nim: true, transcriptPath: true },
+      });
     } catch (error) {
       await unlink(join(root, key)).catch(() => undefined);
       throw error;
