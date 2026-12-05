@@ -77,6 +77,6 @@ def test_cluster_reports_z_score_population_statistics():
     assert response.status_code == 200
     standardization = response.json()["parameters"]["standardization"]
     matrix = np.asarray(records, dtype=float)
-    assert standardization["features"] == ["scoreDta", "scorePsi", "scoreSia"]
+    assert standardization["features"] == ["DTA", "PSI", "SIA"]
     assert standardization["means"] == pytest.approx(np.mean(matrix, axis=0).tolist())
     assert standardization["standardDeviations"] == pytest.approx(np.std(matrix, axis=0).tolist())
