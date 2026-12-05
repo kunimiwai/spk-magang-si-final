@@ -52,6 +52,7 @@ export default function HomePage() {
   const [recommendations, setRecommendations] = useState<AnyRow | null>(null);
   const [cluster, setCluster] = useState<AnyRow | null>(null);
   const [sawResults, setSawResults] = useState<AnyRow | null>(null);
+  const [sawStudentNim, setSawStudentNim] = useState("");
   const [weights, setWeights] = useState<Record<string, number>>({ bidang: .5, nilai: .3, jarak: .2 });
   const [partner, setPartner] = useState<AnyRow>({ name: "", category: "", address: "", sourceDescription: "", distanceKm: 5, minimumGrade: 70, availability: "PERLU_KONFIRMASI", verification: "BELUM_ADA", scoreDta: 50, scorePsi: 50, scoreSia: 50 });
   const [editingPartnerId, setEditingPartnerId] = useState<string | null>(null);
@@ -160,7 +161,14 @@ export default function HomePage() {
     }, "Proses impor mahasiswa selesai.");
   };
 
-  const adminNav = ["Dashboard", "Data Mahasiswa", "Data Tempat Magang", "Kriteria dan Bobot", "Analisis K-Means", "Hasil Rekomendasi", "Pengajuan dan DPM", "Kelola Akun", "Basis Data MySQL"];
+  const runAllSaw = async () => act(async () => {
+    const result = await api<any>("recommendations/run-all", { method: "POST" });
+    setSawResults(result);
+    setSawStudentNim(result.results?.[0]?.nim ?? "");
+    return result;
+  }, "Perhitungan SAW seluruh mahasiswa selesai.");
+
+  const adminNav = ["Dashboard", "Data Mahasiswa", "Data Tempat Magang", "Kriteria dan Bobot", "Analisis K-Means", "Analisis SAW", "Hasil Rekomendasi", "Pengajuan dan DPM", "Kelola Akun", "Basis Data MySQL"];
   const nav = user?.role === "ADMIN" ? adminNav : user?.role === "MAHASISWA" ? ["Profil dan Nilai", "Rekomendasi", "Pengajuan Saya", "Catatan DPM"] : ["Mahasiswa Bimbingan"];
 
   const content = () => {
@@ -196,7 +204,18 @@ export default function HomePage() {
         </form></Panel>
       </>;
       if (page === "Analisis K-Means") return <Panel title="Pengelompokan mitra"><p>Skor bidang DTA, PSI, dan SIA distandardisasi dengan z-score. Jumlah klaster awal 3. Sistem menghitung ulang otomatis setelah perubahan data mitra; tombol di bawah dapat digunakan untuk menjalankan ulang secara manual.</p><Btn disabled={busy} onClick={()=>act(async()=>{const result=await api<any>("analysis/kmeans/run",{method:"POST",...json({clusters:3})});setCluster(result);return result;},"K-Means selesai.")}>Jalankan K-Means</Btn>{cluster&&<><p className="muted">SSE {Number(cluster.run.sse).toFixed(4)} · Silhouette {Number(cluster.run.silhouette).toFixed(4)} · Iterasi tersimpan pada hasil analisis.</p><h3>Evaluasi jumlah klaster</h3><Table headers={["Jumlah klaster","SSE","Silhouette","Iterasi"]}>{(cluster.run.parameters?.evaluation||[]).map((row:AnyRow)=><tr key={row.clusters}><td>{row.clusters}</td><td>{Number(row.sse).toFixed(4)}</td><td>{Number(row.silhouette).toFixed(4)}</td><td>{row.iterations}</td></tr>)}</Table><h3>Hasil pengelompokan mitra</h3><Table headers={["ID mitra","Klaster","Label"]}>{(cluster.assignments||[]).map((row:AnyRow)=><tr key={row.id}><td>{row.id}</td><td>{row.cluster+1}</td><td>{row.interest}</td></tr>)}</Table></>}</Panel>;
-      if (page === "Hasil Rekomendasi") return <Panel title="Hasil rekomendasi SAW"><p>Jalankan perhitungan untuk seluruh mahasiswa yang sudah mengisi nilai mata kuliah peminatan. Setiap hasil disimpan sebagai run terpisah dengan versi bobot dan snapshot input.</p><Btn disabled={busy} onClick={()=>act(async()=>{const result=await api<any>("recommendations/run-all",{method:"POST"});setSawResults(result);return result;},"Perhitungan SAW seluruh mahasiswa selesai.")}>Hitung SAW seluruh mahasiswa</Btn>{sawResults&&sawResults.results?.map((entry:AnyRow)=><div className="note-card" key={entry.nim}><b>{entry.nim} · {entry.interest}</b><Table headers={["Peringkat","Mitra","Skor SAW","Klaster"]}>{(entry.result.items||[]).slice(0,3).map((r:AnyRow)=><tr key={r.id}><td>{r.rank}</td><td>{r.partner.name}</td><td>{Number(r.score).toFixed(4)}</td><td>{r.clusterLabel||"Belum dianalisis"}</td></tr>)}</Table></div>)}</Panel>;
+      if (page === "Analisis SAW") return <Panel title="Analisis SAW per mahasiswa">
+        <p>Perhitungan menggunakan tiga kriteria: kesesuaian bidang (benefit), kecocokan nilai (benefit), dan jarak (cost). Setiap hasil menyimpan matriks input, normalisasi, bobot, dan peringkat.</p>
+        <Btn disabled={busy} onClick={runAllSaw}>Hitung SAW seluruh mahasiswa</Btn>
+        {sawResults&&<><label className="field"><span>Pilih mahasiswa</span><select value={sawStudentNim} onChange={e=>setSawStudentNim(e.target.value)}>{sawResults.results.map((entry:AnyRow)=><option key={entry.nim} value={entry.nim}>{entry.nim} · {entry.interest}</option>)}</select></label>
+          {(()=>{const entry=sawResults.results.find((item:AnyRow)=>item.nim===sawStudentNim);if(!entry)return <p className="muted">Belum ada mahasiswa yang memiliki nilai peminatan.</p>;return <><p className="muted">Nilai relevan: {entry.result.relevantGrade} · Peminatan: {entry.interest}</p>
+            <Table headers={["Kriteria","Jenis","Bobot"]}>{(criteria?.weightVersion?.weights||[]).map((w:AnyRow)=><tr key={w.code}><td>{w.code}</td><td>{w.type}</td><td>{Number(w.weight).toFixed(2)}</td></tr>)}</Table>
+            <p className="muted">Normalisasi benefit: r = x / x maksimum. Normalisasi cost: r = x minimum / x. Kecocokan nilai: x = min(1, nilai relevan / nilai minimum mitra).</p>
+            <Table headers={["Rank","Mitra","x bidang","x nilai","x jarak","r bidang","r nilai","r jarak","w·r bidang","w·r nilai","w·r jarak","Skor V"]}>{entry.result.items.map((item:AnyRow)=><tr key={item.id}><td>{item.rank}</td><td>{item.partner.name}</td><td>{item.partner.fieldScore}</td><td>{Math.min(1,Number(entry.result.relevantGrade)/Number(item.partner.minimumGrade)).toFixed(4)}</td><td>{item.partner.distanceKm}</td><td>{Number(item.normalized.bidang).toFixed(4)}</td><td>{Number(item.normalized.nilai).toFixed(4)}</td><td>{Number(item.normalized.jarak).toFixed(4)}</td><td>{Number(item.weighted.bidang).toFixed(4)}</td><td>{Number(item.weighted.nilai).toFixed(4)}</td><td>{Number(item.weighted.jarak).toFixed(4)}</td><td><b>{Number(item.score).toFixed(4)}</b></td></tr>)}</Table>
+          </>;}})()}
+        </>}
+      </Panel>;
+      if (page === "Hasil Rekomendasi") return <Panel title="Hasil rekomendasi SAW"><p>Jalankan perhitungan untuk seluruh mahasiswa yang sudah mengisi nilai mata kuliah peminatan. Setiap hasil disimpan sebagai run terpisah dengan versi bobot dan snapshot input.</p><Btn disabled={busy} onClick={runAllSaw}>Hitung SAW seluruh mahasiswa</Btn>{sawResults&&sawResults.results?.map((entry:AnyRow)=><div className="note-card" key={entry.nim}><b>{entry.nim} · {entry.interest}</b><Table headers={["Peringkat","Mitra","Skor SAW","Klaster"]}>{(entry.result.items||[]).slice(0,3).map((r:AnyRow)=><tr key={r.id}><td>{r.rank}</td><td>{r.partner.name}</td><td>{Number(r.score).toFixed(4)}</td><td>{r.clusterLabel||"Belum dianalisis"}</td></tr>)}</Table></div>)}</Panel>;
       if (page === "Pengajuan dan DPM") return <Panel title="Pengajuan mahasiswa"><Table headers={["Mahasiswa","Mitra","Status","Proposal","Tindakan"]}>{applications.map(a=><tr key={a.id}><td>{a.student?.name}</td><td>{a.partner?.name}</td><td><Status value={a.status}/></td><td>{a.proposalPath?<Btn secondary onClick={()=>download(a.id)}>Unduh</Btn>:"Belum ada"}</td><td className="actions">
         {["MENUNGGU_PEMERIKSAAN","PERLU_PERBAIKAN"].includes(a.status)&&<><Btn secondary onClick={()=>act(()=>api("applications/"+a.id+"/review",{method:"POST",...json({status:"PERLU_PERBAIKAN",note:"Mohon perbaiki dokumen."})}),"Pengajuan dikembalikan.")}>Kembalikan</Btn><Btn onClick={()=>act(()=>api("applications/"+a.id+"/review",{method:"POST",...json({status:"LENGKAP"})}),"Berkas dinyatakan lengkap.")}>Lengkap</Btn></>}
         {a.status==="LENGKAP"&&<Btn onClick={()=>act(()=>api("applications/"+a.id+"/forward",{method:"POST"}),"Pengajuan diteruskan.")}>Teruskan</Btn>}
