@@ -129,7 +129,9 @@ export class UsersService {
     return created;
   }
 
-  async updateAccount(id: string, input: { name?: string; email?: string; password?: string }, actorId: string) {
+  async updateAccount(id: string, input: {
+    name?: string; email?: string; password?: string; nim?: string; interest?: string; entryYear?: number;
+  }, actorId: string) {
     const existing = await this.prisma.user.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException("Akun tidak ditemukan");
     if (input.name !== undefined && !input.name.trim()) throw new BadRequestException("Nama akun tidak boleh kosong");
@@ -138,16 +140,51 @@ export class UsersService {
       const duplicate = await this.prisma.user.findUnique({ where: { email } });
       if (duplicate) throw new ConflictException("Email sudah digunakan");
     }
-    const updated = await this.prisma.user.update({
-      where: { id },
-      data: {
-        name: input.name?.trim(),
-        email,
-        passwordHash: input.password ? this.hashPassword(input.password) : undefined,
-      },
-      select: { id: true, name: true, email: true, role: true, isActive: true },
+
+    let studentProfile: { id: string; nim: string; interest: string; entryYear: number } | null = null;
+    if (existing.role === UserRole.MAHASISWA) {
+      studentProfile = await this.prisma.studentProfile.findUnique({ where: { userId: id }, select: { id: true, nim: true, interest: true, entryYear: true } });
+      if (!studentProfile) throw new NotFoundException("Profil mahasiswa tidak ditemukan");
+      const nim = input.nim?.trim() ?? studentProfile.nim;
+      const interest = input.interest ?? studentProfile.interest;
+      const entryYear = input.entryYear ?? studentProfile.entryYear;
+      if (!/^\\d{8,14}$/.test(nim)) throw new BadRequestException("NIM harus 8 sampai 14 digit angka");
+      if (!["DTA", "PSI", "SIA"].includes(interest)) throw new BadRequestException("Peminatan tidak valid");
+      if (!Number.isInteger(entryYear) || entryYear < 2000 || entryYear > 2099) throw new BadRequestException("Angkatan harus empat digit, contoh 2024");
+      const duplicateNim = await this.prisma.studentProfile.findFirst({ where: { nim, userId: { not: id } } });
+      if (duplicateNim) throw new ConflictException("NIM sudah terdaftar");
+    } else if (input.nim !== undefined || input.interest !== undefined || input.entryYear !== undefined) {
+      throw new BadRequestException("Data akademik hanya dapat diubah pada akun mahasiswa");
+    }
+
+    const updated = await this.prisma.$transaction(async tx => {
+      const user = await tx.user.update({
+        where: { id },
+        data: {
+          name: input.name?.trim(),
+          email,
+          passwordHash: input.password ? this.hashPassword(input.password) : undefined,
+        },
+        select: { id: true, name: true, email: true, role: true, isActive: true },
+      });
+      if (studentProfile) {
+        const interest = input.interest ?? studentProfile.interest;
+        await tx.studentProfile.update({
+          where: { userId: id },
+          data: {
+            nim: input.nim?.trim() ?? studentProfile.nim,
+            interest,
+            entryYear: input.entryYear ?? studentProfile.entryYear,
+            relevantGrades: interest !== studentProfile.interest ? null : undefined,
+          },
+        });
+      }
+      return user;
     });
-    await this.audit.record(actorId, "USER_UPDATED", "user", id, { changedName: Boolean(input.name), changedEmail: Boolean(email), changedPassword: Boolean(input.password) });
+    await this.audit.record(actorId, "USER_UPDATED", "user", id, {
+      changedName: Boolean(input.name), changedEmail: Boolean(email), changedPassword: Boolean(input.password),
+      changedStudentProfile: Boolean(input.nim || input.interest || input.entryYear),
+    });
     return updated;
   }
 
