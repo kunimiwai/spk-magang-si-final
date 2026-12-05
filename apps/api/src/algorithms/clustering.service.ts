@@ -47,8 +47,21 @@ export class ClusteringService {
     } catch {
       throw new BadGatewayException("Layanan K-Means tidak dapat memproses data saat ini");
     }
-    if (!Array.isArray(result.assignments) || result.assignments.length !== partners.length) {
-      throw new BadGatewayException("Hasil K-Means tidak lengkap");
+    const expectedIds = new Set(partners.map(partner => partner.id));
+    const returnedIds = new Set<string>();
+    const assignmentsValid = Array.isArray(result.assignments) &&
+      result.assignments.length === partners.length &&
+      result.assignments.every(assignment => {
+        const valid = expectedIds.has(assignment.id) && !returnedIds.has(assignment.id) &&
+          Number.isInteger(assignment.cluster) && assignment.cluster >= 0 && assignment.cluster < clusterCount &&
+          typeof assignment.interest === "string";
+        returnedIds.add(assignment.id);
+        return valid;
+      });
+    if (!assignmentsValid || returnedIds.size !== expectedIds.size ||
+        !Number.isFinite(result.inertia) || !Number.isFinite(result.silhouette) ||
+        !Array.isArray(result.evaluation)) {
+      throw new BadGatewayException("Hasil K-Means tidak lengkap atau tidak valid");
     }
     const run = await this.prisma.clusterRun.create({
       data: {
