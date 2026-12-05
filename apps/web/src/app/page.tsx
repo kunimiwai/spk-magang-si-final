@@ -47,6 +47,8 @@ export default function HomePage() {
   const [partnerTotal, setPartnerTotal] = useState(0);
   const [accountPage, setAccountPage] = useState(1);
   const [accountTotal, setAccountTotal] = useState(0);
+  const [accountSearch, setAccountSearch] = useState("");
+  const [accountRoleFilter, setAccountRoleFilter] = useState("ALL");
   const [partners, setPartners] = useState<AnyRow[]>([]);
   const [applications, setApplications] = useState<AnyRow[]>([]);
   const [notifications, setNotifications] = useState<AnyRow[]>([]);
@@ -267,7 +269,12 @@ export default function HomePage() {
             {importResult.errors?.length>0&&<ul>{importResult.errors.map((item:string,index:number)=><li key={index}>{item}</li>)}</ul>}
           </div>}
         </Panel>
-        <Panel title="Daftar akun"><Table headers={["Nama","Email","Peran","Status","Aksi"]}>{accounts.map(a=><tr key={a.id}><td>{a.name}</td><td>{a.email}</td><td>{a.role}</td><td>{a.isActive?"Aktif":"Nonaktif"}</td><td>{a.isActive&&<><Btn secondary onClick={()=>{setEditingAccountId(a.id);setAccount({name:a.name,email:a.email,password:"",role:a.role,nim:a.studentProfile?.nim||"",interest:a.studentProfile?.interest||"DTA",entryYear:a.studentProfile?.entryYear||2026,nidn:a.dpmProfile?.nidn||""});window.scrollTo({top:0,behavior:"smooth"});}}>Edit</Btn><Btn secondary onClick={()=>act(()=>api("users/"+a.id,{method:"DELETE"}),"Akun dinonaktifkan.")}>Nonaktifkan</Btn></>}</td></tr>)}</Table><PageControls page={accountPage} pageSize={50} total={accountTotal} onChange={setAccountPage}/></Panel>
+        <Panel title="Daftar akun">
+          <div className="form-grid">
+            <label className="field"><span>Cari nama, email, NIM, atau NIDN</span><input value={accountSearch} onChange={e=>setAccountSearch(e.target.value)} placeholder="Ketik kata kunci…"/></label>
+            <label className="field"><span>Filter peran</span><select value={accountRoleFilter} onChange={e=>setAccountRoleFilter(e.target.value)}><option value="ALL">Semua peran</option><option value="ADMIN">Admin/Prodi</option><option value="MAHASISWA">Mahasiswa</option><option value="DPM">DPM</option></select></label>
+          </div>
+          <Table headers={["Nama","Email","Peran","Status","Aksi"]}>{accounts.filter(a=>(accountRoleFilter==="ALL"||a.role===accountRoleFilter)&&[a.name,a.email,a.studentProfile?.nim,a.dpmProfile?.nidn].some(value=>String(value||"").toLowerCase().includes(accountSearch.trim().toLowerCase()))).map(a=><tr key={a.id}><td>{a.name}</td><td>{a.email}</td><td>{a.role}</td><td>{a.isActive?"Aktif":"Nonaktif"}</td><td>{a.isActive&&<><Btn secondary onClick={()=>{setEditingAccountId(a.id);setAccount({name:a.name,email:a.email,password:"",role:a.role,nim:a.studentProfile?.nim||"",interest:a.studentProfile?.interest||"DTA",entryYear:a.studentProfile?.entryYear||2026,nidn:a.dpmProfile?.nidn||""});window.scrollTo({top:0,behavior:"smooth"});}}>Edit</Btn><Btn secondary onClick={()=>act(()=>api("users/"+a.id,{method:"DELETE"}),"Akun dinonaktifkan.")}>Nonaktifkan</Btn></>}</td></tr>)}</Table><PageControls page={accountPage} pageSize={50} total={accountTotal} onChange={setAccountPage}/></Panel>
       </>;
       if (page === "Basis Data MySQL") return <Panel title="Struktur basis data MySQL 8.4"><Table headers={["Tabel","Kolom utama"]}>
         <tr><td>users</td><td>id, name, email, password_hash, role, is_active, created_at, updated_at</td></tr>
