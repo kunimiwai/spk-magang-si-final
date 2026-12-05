@@ -114,7 +114,8 @@ def health() -> dict[str, str]:
 def cluster(request: ClusterRequest) -> dict[str, Any]:
     raw = np.asarray(request.records, dtype=float)
     means = np.mean(raw, axis=0)
-    scales = np.std(raw, axis=0)
+    standard_deviations = np.std(raw, axis=0)
+    scales = standard_deviations.copy()
     scales[scales == 0] = 1.0
     normalized = (raw - means) / scales
 
@@ -149,6 +150,12 @@ def cluster(request: ClusterRequest) -> dict[str, Any]:
             "initialization": "deterministic-farthest-first",
             "scaling": "population-z-score",
             "maxIterations": 100,
+            "standardization": {
+                "features": FEATURES,
+                "means": means.tolist(),
+                "standardDeviations": standard_deviations.tolist(),
+                "scaleDivisors": scales.tolist(),
+            },
         },
         "inertia": selected_inertia,
         "silhouette": silhouette(normalized, selected_labels),
