@@ -53,4 +53,4 @@ def test_rejects_scores_outside_scale():
 
 def test_singleton_cluster_has_zero_silhouette_contribution():
     matrix = np.asarray([[0.0, 0.0], [0.1, 0.1], [10.0, 10.0]])
-    assert silhouette(matrix, [0, 0, 1]) == 0.0
+    a = np.linalg.norm(matrix[0] - matrix[1])\n    b0 = np.linalg.norm(matrix[0] - matrix[2])\n    b1 = np.linalg.norm(matrix[1] - matrix[2])\n    expected = ((b0 - a) / b0 + (b1 - a) / b1) / 3\n    assert silhouette(matrix, [0, 0, 1]) == pytest.approx(expected)
