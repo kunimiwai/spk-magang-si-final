@@ -65,7 +65,7 @@ export class AuthService {
     const normalizedEmail = email.trim().toLowerCase();
     const keys = ["ip:" + (clientIp || "unknown"), "email:" + normalizedEmail];
     const now = Date.now();
-    this.checkAttempt(keys[0], 30, now);
+    this.checkAttempt(keys[0], 300, now);
     this.checkAttempt(keys[1], 10, now);
 
     const user = await this.prisma.user.findUnique({ where: { email: normalizedEmail } });
