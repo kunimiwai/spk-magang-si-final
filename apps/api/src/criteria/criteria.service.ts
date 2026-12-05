@@ -35,7 +35,8 @@ export class CriteriaService {
       throw new BadRequestException("Bobot harus bernilai non-negatif");
     }
     const total = input.weights.reduce((sum, w) => sum + w.weight, 0);
-    if (Math.abs(total - 1) > 1e-6) throw new BadRequestException("Total bobot harus sama dengan 1");
+    if (total <= 0) throw new BadRequestException("Total bobot harus lebih besar dari 0");
+    const normalizedWeights = input.weights.map(weight => ({ ...weight, weight: weight.weight / total }));
     const criteria = await this.prisma.criterion.findMany({
       where: { code: { in: input.weights.map(w => w.code) }, isActive: true },
     });
@@ -47,7 +48,7 @@ export class CriteriaService {
         description: input.description?.trim() || "Pembaruan bobot",
         createdById: actorId,
         weights: {
-          create: input.weights.map(weight => ({
+          create: normalizedWeights.map(weight => ({
             criterionId: criteria.find(c => c.code === weight.code)!.id,
             weight: weight.weight,
           })),
