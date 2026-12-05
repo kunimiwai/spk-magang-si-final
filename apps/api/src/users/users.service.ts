@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
-import { UserRole } from "@prisma/client";
+import { Prisma, UserRole } from "@prisma/client";
 import { randomBytes, scryptSync } from "node:crypto";
 import xlsx from "node-xlsx";
 import { PrismaService } from "../prisma/prisma.service";
@@ -99,8 +99,10 @@ export class UsersService {
     name: string; email: string; password: string; role: UserRole;
     nim?: string; interest?: string; entryYear?: number; nidn?: string;
   }, actorId: string) {
-    if (!input.name.trim()) throw new BadRequestException("Nama akun wajib diisi");
+    if (!input.name.trim() || input.name.length > 150) throw new BadRequestException("Nama akun wajib diisi dan maksimal 150 karakter");
+    if (input.password.length < 12 || input.password.length > 128) throw new BadRequestException("Kata sandi harus 12 sampai 128 karakter");
     const email = input.email.trim().toLowerCase();
+    if (email.length > 190 || !/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email)) throw new BadRequestException("Format email tidak valid");
     if (await this.prisma.user.findUnique({ where: { email } })) throw new ConflictException("Email sudah digunakan");
     if (input.role === UserRole.MAHASISWA && input.nim && await this.prisma.studentProfile.findUnique({ where: { nim: input.nim } })) {
       throw new ConflictException("NIM sudah terdaftar");
@@ -108,8 +110,8 @@ export class UsersService {
     if (input.role === UserRole.DPM && input.nidn && await this.prisma.dpmProfile.findUnique({ where: { nidn: input.nidn } })) {
       throw new ConflictException("NIDN sudah terdaftar");
     }
-    if (input.role === UserRole.MAHASISWA && (!input.nim || !["DTA", "PSI", "SIA"].includes(input.interest ?? "") || !input.entryYear)) {
-      throw new BadRequestException("Profil mahasiswa memerlukan NIM, peminatan DTA/PSI/SIA, dan tahun masuk");
+    if (input.role === UserRole.MAHASISWA && (!input.nim || !/^\\d{8,14}$/.test(input.nim) || !["DTA", "PSI", "SIA"].includes(input.interest ?? "") || !Number.isInteger(input.entryYear) || (input.entryYear ?? 0) < 2000 || (input.entryYear ?? 0) > 2099)) {
+      throw new BadRequestException("Profil mahasiswa memerlukan NIM 8-14 digit, peminatan DTA/PSI/SIA, dan angkatan 2000-2099");
     }
     if (input.role === UserRole.DPM && !input.nidn) throw new BadRequestException("Profil DPM memerlukan NIDN");
     const created = await this.prisma.user.create({
@@ -148,7 +150,7 @@ export class UsersService {
       const nim = input.nim?.trim() ?? studentProfile.nim;
       const interest = input.interest ?? studentProfile.interest;
       const entryYear = input.entryYear ?? studentProfile.entryYear;
-      if (!/^\\d{8,14}$/.test(nim)) throw new BadRequestException("NIM harus 8 sampai 14 digit angka");
+      if (!/^\d{8,14}$/.test(nim)) throw new BadRequestException("NIM harus 8 sampai 14 digit angka");
       if (!["DTA", "PSI", "SIA"].includes(interest)) throw new BadRequestException("Peminatan tidak valid");
       if (!Number.isInteger(entryYear) || entryYear < 2000 || entryYear > 2099) throw new BadRequestException("Angkatan harus empat digit, contoh 2024");
       const duplicateNim = await this.prisma.studentProfile.findFirst({ where: { nim, userId: { not: id } } });
@@ -175,7 +177,7 @@ export class UsersService {
             nim: input.nim?.trim() ?? studentProfile.nim,
             interest,
             entryYear: input.entryYear ?? studentProfile.entryYear,
-            relevantGrades: interest !== studentProfile.interest ? null : undefined,
+            relevantGrades: interest !== studentProfile.interest ? Prisma.DbNull : undefined,
           },
         });
       }
@@ -208,7 +210,7 @@ export class UsersService {
     if (id === actorId) throw new BadRequestException("Akun sendiri tidak dapat dinonaktifkan");
     const user = await this.prisma.user.findUnique({ where: { id } });
     if (!user) throw new NotFoundException("Akun tidak ditemukan");
-    if (user.role === UserRole.ADMIN) {
+    if (user.role === UserRole.DPM) {\n      const assigned = await this.prisma.application.count({ where: { dpmUserId: id } });\n      if (assigned > 0) throw new BadRequestException("DPM masih memiliki mahasiswa bimbingan; alihkan penugasan sebelum menonaktifkan akun");\n    }\n    if (user.role === UserRole.ADMIN) {
       const activeAdmins = await this.prisma.user.count({ where: { role: UserRole.ADMIN, isActive: true } });
       if (activeAdmins <= 1) throw new BadRequestException("Admin aktif terakhir tidak dapat dinonaktifkan");
     }
