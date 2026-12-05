@@ -159,7 +159,9 @@ export class ApplicationsService {
     if (!application) throw new NotFoundException("Pengajuan tidak ditemukan");
     if (user.role !== UserRole.DPM || application.dpmUserId !== user.sub) throw new ForbiddenException();
     if (application.status !== ApplicationStatus.DITERIMA) throw new BadRequestException("Bimbingan belum dapat dicatat");
-    const created = await this.prisma.guidanceNote.create({ data: { applicationId, authorId: user.sub, note: note.trim() } });
+    const normalizedNote = note.trim();
+    if (normalizedNote.length < 3) throw new BadRequestException("Catatan bimbingan minimal 3 karakter setelah spasi di awal dan akhir dihapus");
+    const created = await this.prisma.guidanceNote.create({ data: { applicationId, authorId: user.sub, note: normalizedNote } });
     await this.notifications.notifyUser(application.studentId, "Catatan bimbingan baru dari DPM.", "guidance");
     await this.audit.record(user.sub, "GUIDANCE_NOTE_CREATED", "application", applicationId);
     return created;
