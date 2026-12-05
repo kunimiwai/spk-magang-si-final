@@ -42,6 +42,7 @@ export default function HomePage() {
   const [students, setStudents] = useState<AnyRow[]>([]);
   const [studentPage, setStudentPage] = useState(1);
   const [studentTotal, setStudentTotal] = useState(0);
+  const [studentSummary, setStudentSummary] = useState<AnyRow | null>(null);
   const [partnerPage, setPartnerPage] = useState(1);
   const [partnerTotal, setPartnerTotal] = useState(0);
   const [accountPage, setAccountPage] = useState(1);
@@ -68,13 +69,14 @@ export default function HomePage() {
 
   const loadAdmin = useCallback(async () => {
     const values = await Promise.all([
-      api<any>("students?page="+studentPage), api<any>("partners?page="+partnerPage), api<any>("applications"), api<any>("users?page="+accountPage), api<any>("criteria"),
+      api<any>("students?page="+studentPage), api<any>("students/summary"), api<any>("partners?page="+partnerPage), api<any>("applications"), api<any>("users?page="+accountPage), api<any>("criteria"),
     ]);
     setStudents(values[0].items || []); setStudentTotal(values[0].total || 0);
-    setPartners(values[1].items || []); setPartnerTotal(values[1].total || 0);
-    setApplications(values[2] || []);
-    setAccounts(values[3].items || []); setAccountTotal(values[3].total || 0);
-    setCriteria(values[4]);
+    setStudentSummary(values[1]);
+    setPartners(values[2].items || []); setPartnerTotal(values[2].total || 0);
+    setApplications(values[3] || []);
+    setAccounts(values[4].items || []); setAccountTotal(values[4].total || 0);
+    setCriteria(values[5]);
     if (values[4]?.weightVersion?.weights) {
       setWeights(Object.fromEntries(values[4].weightVersion.weights.map((w: AnyRow) => [w.code, Number(w.weight)])));
     }
@@ -181,7 +183,8 @@ export default function HomePage() {
   const content = () => {
     if (user?.role === "ADMIN") {
       if (page === "Dashboard") return <>
-        <div className="stats">{[["Mahasiswa", students.length], ["Mitra", partners.length], ["Pengajuan", applications.length], ["Menunggu", applications.filter(a => a.status === "MENUNGGU_PEMERIKSAAN").length]].map(x => <div className="stat" key={String(x[0])}><span>{x[0]}</span><b>{x[1]}</b></div>)}</div>
+        <div className="stats">{[["Mahasiswa", studentSummary?.total ?? studentTotal], ["Mitra", partnerTotal], ["Pengajuan", applications.length], ["Menunggu", applications.filter(a => a.status === "MENUNGGU_PEMERIKSAAN").length]].map(x => <div className="stat" key={String(x[0])}><span>{x[0]}</span><b>{x[1]}</b></div>)}</div>
+        <Panel title="Distribusi peminatan mahasiswa"><Table headers={["Peminatan","Jumlah","Proporsi"]}>{["DTA","PSI","SIA"].map(interest=>{const count=studentSummary?.byInterest?.find((item:AnyRow)=>item.interest===interest)?.count||0;return <tr key={interest}><td>{interest}</td><td>{count}</td><td>{studentSummary?.total?((count/studentSummary.total)*100).toFixed(1)+"%":"0%"}</td></tr>;})}</Table></Panel>
         <Panel title="Pengajuan terbaru"><Table headers={["Mahasiswa", "Mitra", "Status", "DPM"]}>{applications.slice(0, 8).map(a => <tr key={a.id}><td>{a.student?.name}</td><td>{a.partner?.name}</td><td><Status value={a.status}/></td><td>{a.dpm?.name || "—"}</td></tr>)}</Table></Panel>
       </>;
       if (page === "Data Mahasiswa") return <>
