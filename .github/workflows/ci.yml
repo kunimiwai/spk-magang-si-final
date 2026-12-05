@@ -41,6 +41,12 @@ jobs:
           python-version: "3.12"
       - name: Install Node dependencies
         run: npm install --no-audit --no-fund
+      - name: Export generated npm lockfile for repository bootstrap
+        if: ${{ !hashFiles('package-lock.json') }}
+        run: |
+          echo "GENERATED_NPM_LOCKFILE_BEGIN"
+          cat package-lock.json
+          echo "GENERATED_NPM_LOCKFILE_END"
       - name: Report dependency advisories
         run: |
           npm audit --json > npm-audit.json || true
