@@ -76,7 +76,7 @@ export class UsersController {
     return this.users.studentSummary();
   }
 
-  @Get("students/:id")
+  @Get("admin/students/:id")
   @Roles(UserRole.ADMIN)
   getStudent(@Param("id") id: string) {
     return this.users.getStudent(id);
