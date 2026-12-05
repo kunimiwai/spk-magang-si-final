@@ -40,6 +40,12 @@ export default function HomePage() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [students, setStudents] = useState<AnyRow[]>([]);
+  const [studentPage, setStudentPage] = useState(1);
+  const [studentTotal, setStudentTotal] = useState(0);
+  const [partnerPage, setPartnerPage] = useState(1);
+  const [partnerTotal, setPartnerTotal] = useState(0);
+  const [accountPage, setAccountPage] = useState(1);
+  const [accountTotal, setAccountTotal] = useState(0);
   const [partners, setPartners] = useState<AnyRow[]>([]);
   const [applications, setApplications] = useState<AnyRow[]>([]);
   const [notifications, setNotifications] = useState<AnyRow[]>([]);
@@ -62,12 +68,12 @@ export default function HomePage() {
 
   const loadAdmin = useCallback(async () => {
     const values = await Promise.all([
-      api<any>("students"), api<any>("partners"), api<any>("applications"), api<any>("users"), api<any>("criteria"),
+      api<any>("students?page="+studentPage), api<any>("partners?page="+partnerPage), api<any>("applications"), api<any>("users?page="+accountPage), api<any>("criteria"),
     ]);
     setStudents(values[0].items || []);
     setPartners(values[1].items || []);
     setApplications(values[2] || []);
-    setAccounts(values[3].items || []);
+    setAccounts(values[3].items || []); setAccountTotal(values[3].total || 0);
     setCriteria(values[4]);
     if (values[4]?.weightVersion?.weights) {
       setWeights(Object.fromEntries(values[4].weightVersion.weights.map((w: AnyRow) => [w.code, Number(w.weight)])));
@@ -186,7 +192,7 @@ export default function HomePage() {
           <tr><td>D</td><td>25–50,99</td><td>1,00</td><td>25</td><td>Tidak lulus</td></tr>
           <tr><td>E</td><td>0–24,99</td><td>0,00</td><td>0</td><td>Tidak lulus</td></tr>
         </Table><p className="muted">Nilai relevan adalah rata-rata bobot mata kuliah peminatan dikali 25. Nilai D dan E tetap diperhitungkan.</p></Panel>
-        <Panel title="Data mahasiswa"><Table headers={["NIM","Nama","Email","Angkatan","Peminatan","Nilai huruf mata kuliah","Nilai relevan","Transkrip"]}>{students.map(s => <tr key={s.id}><td>{s.nim}</td><td>{s.user.name}</td><td>{s.user.email}</td><td>{s.entryYear}</td><td>{s.interest}</td><td>{Object.entries(s.relevantGrades||{}).map(([course,value])=>course+": "+({4:"A",3:"B",2:"C",1:"D",0:"E"} as AnyRow)[Number(value)]).join(" | ")||"—"}</td><td>{s.relevantGrade===null?"—":Number(s.relevantGrade).toFixed(2)}</td><td><Btn secondary onClick={()=>downloadTranscript(s.id)}>Unduh</Btn></td></tr>)}</Table></Panel>
+        <Panel title="Data mahasiswa"><Table headers={["NIM","Nama","Email","Angkatan","Peminatan","Nilai huruf mata kuliah","Nilai relevan","Transkrip"]}>{students.map(s => <tr key={s.id}><td>{s.nim}</td><td>{s.user.name}</td><td>{s.user.email}</td><td>{s.entryYear}</td><td>{s.interest}</td><td>{Object.entries(s.relevantGrades||{}).map(([course,value])=>course+": "+({4:"A",3:"B",2:"C",1:"D",0:"E"} as AnyRow)[Number(value)]).join(" | ")||"—"}</td><td>{s.relevantGrade===null?"—":Number(s.relevantGrade).toFixed(2)}</td><td><Btn secondary onClick={()=>downloadTranscript(s.id)}>Unduh</Btn></td></tr>)}</Table><PageControls page={studentPage} pageSize={20} total={studentTotal} onChange={setStudentPage}/></Panel>
       </>;
       if (page === "Data Tempat Magang") return <>
         <Panel title={editingPartnerId ? "Edit mitra" : "Tambah mitra"}><form className="form-grid" onSubmit={e => { e.preventDefault(); act(() => api(editingPartnerId ? "partners/" + editingPartnerId : "partners", { method: editingPartnerId ? "PATCH" : "POST", ...json({ ...partner, distanceKm: Number(partner.distanceKm), minimumGrade: Number(partner.minimumGrade), scoreDta: Number(partner.scoreDta), scorePsi: Number(partner.scorePsi), scoreSia: Number(partner.scoreSia) }) }), editingPartnerId ? "Mitra berhasil diperbarui." : "Mitra berhasil ditambahkan.").then(() => { setEditingPartnerId(null); setPartner({name:"",category:"",address:"",sourceDescription:"",distanceKm:5,minimumGrade:70,availability:"PERLU_KONFIRMASI",verification:"BELUM_ADA",scoreDta:50,scorePsi:50,scoreSia:50}); }); }}>
@@ -286,6 +292,15 @@ export default function HomePage() {
 function Table({ headers, children }: { headers: string[]; children: React.ReactNode }) {
   return <div className="table-wrap"><table><thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div>;
 }
+function PageControls({ page, pageSize, total, onChange }: { page: number; pageSize: number; total: number; onChange: (page: number)=>void }) {
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  return <div style={{display:"flex",alignItems:"center",justifyContent:"flex-end",gap:12,marginTop:12}}>
+    <Btn secondary disabled={page<=1} onClick={()=>onChange(page-1)}>Sebelumnya</Btn>
+    <span className="muted">Halaman {page} dari {pages} · {total} data</span>
+    <Btn secondary disabled={page>=pages} onClick={()=>onChange(page+1)}>Selanjutnya</Btn>
+  </div>;
+}
+
 function DpmAssign({ accounts, onAssign }: { accounts: AnyRow[]; onAssign: (id: string)=>void }) {
   const [value,setValue]=useState("");
   return <span className="assign"><select value={value} onChange={e=>setValue(e.target.value)}><option value="">Pilih DPM</option>{accounts.filter(a=>a.role==="DPM"&&a.isActive).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select><button className="btn small" disabled={!value} onClick={()=>onAssign(value)}>Tetapkan</button></span>;
