@@ -32,7 +32,7 @@ export class UsersService {
     if (rows.length < 2) throw new BadRequestException("File kosong atau hanya berisi judul kolom");
     if (rows.length > 501) throw new BadRequestException("Maksimal 500 baris data mahasiswa per impor");
 
-    const normalizeHeader = (value: unknown) => String(value ?? "").trim().toLowerCase().replace(/[\\s_]+/g, "");
+    const normalizeHeader = (value: unknown) => String(value ?? "").trim().toLowerCase().replace(/[\s_]+/g, "");
     const headers = rows[0].map(normalizeHeader);
     const required = ["nim", "nama", "angkatan", "peminatan"];
     if (required.some(key => !headers.includes(key))) {
@@ -53,9 +53,9 @@ export class UsersService {
       });
       if (Object.values(values).every(value => !value)) continue;
 
-      const nim = (values.nim ?? "").replace(/\\.0+$/, "");
+      const nim = (values.nim ?? "").replace(/\.0+$/, "");
       const name = values.nama ?? "";
-      const entryText = (values.angkatan ?? "").replace(/\\.0+$/, "");
+      const entryText = (values.angkatan ?? "").replace(/\.0+$/, "");
       const interest = (values.peminatan ?? "").toUpperCase();
       const email = (values.email || (nim ? nim + "@spk.test" : "")).toLowerCase();
       const suppliedPassword = values.password || values.katasandi || "";
@@ -63,11 +63,11 @@ export class UsersService {
       const password = suppliedPassword || temporaryPassword;
       const problems: string[] = [];
 
-      if (!/^\\d{8,14}$/.test(nim)) problems.push("NIM harus 8 sampai 14 digit angka");
+      if (!/^\d{8,14}$/.test(nim)) problems.push("NIM harus 8 sampai 14 digit angka");
       if (!name) problems.push("nama kosong");
-      if (!/^20\\d{2}$/.test(entryText)) problems.push("angkatan harus empat digit, contoh 2024");
+      if (!/^20\d{2}$/.test(entryText)) problems.push("angkatan harus empat digit, contoh 2024");
       if (!["DTA", "PSI", "SIA"].includes(interest)) problems.push("peminatan harus DTA, PSI, atau SIA");
-      if (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email)) problems.push("format email tidak valid");
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) problems.push("format email tidak valid");
       if (password.length < 12) problems.push("kata sandi minimal 12 karakter");
       if (seenNim.has(nim)) problems.push("NIM duplikat dalam file");
       if (seenEmail.has(email)) problems.push("email duplikat dalam file");
