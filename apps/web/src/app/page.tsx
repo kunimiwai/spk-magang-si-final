@@ -56,7 +56,8 @@ export default function HomePage() {
   const [partner, setPartner] = useState<AnyRow>({ name: "", category: "", address: "", sourceDescription: "", distanceKm: 5, minimumGrade: 70, availability: "PERLU_KONFIRMASI", verification: "BELUM_ADA", scoreDta: 50, scorePsi: 50, scoreSia: 50 });
   const [editingPartnerId, setEditingPartnerId] = useState<string | null>(null);
   const [account, setAccount] = useState<AnyRow>({ name: "", email: "", password: "", role: "MAHASISWA", nim: "", interest: "DTA", entryYear: 2026, nidn: "" });
-  const [editingAccountId, setEditingAccountId] = useState<string | null>(null);\n  const [importResult, setImportResult] = useState<AnyRow | null>(null);
+  const [editingAccountId, setEditingAccountId] = useState<string | null>(null);
+  const [importResult, setImportResult] = useState<AnyRow | null>(null);
 
   const loadAdmin = useCallback(async () => {
     const values = await Promise.all([
