@@ -21,6 +21,11 @@ export class AuthController {
   @Get("me")
   @UseGuards(AuthGuard)
   me(@Req() request: AuthenticatedRequest) {
-    return request.user;
+    return {
+      id: request.user!.sub,
+      name: request.user!.name,
+      email: request.user!.email,
+      role: request.user!.role,
+    };
   }
 }
