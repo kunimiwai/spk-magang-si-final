@@ -100,6 +100,13 @@ for token in "$STUDENT_TOKEN" "$DPM_TOKEN" "$ADMIN_TOKEN"; do
   curl -fsS -H "Authorization: Bearer $token" "$API_URL/applications/$APPLICATION_ID/proposal" -o "$TMP_DIR/downloaded-proposal.pdf"
   head -c 5 "$TMP_DIR/downloaded-proposal.pdf" | grep -q '%PDF-'
 done
+
+# Inline previews are restricted to authenticated users with the same document permissions.
+for role_token in "$STUDENT_TOKEN" "$DPM_TOKEN" "$ADMIN_TOKEN"; do
+  curl -fsS -D "$TMP_DIR/preview-headers.txt" -H "Authorization: Bearer $role_token" "$API_URL/applications/$APPLICATION_ID/proposal/preview" -o "$TMP_DIR/preview-proposal.pdf"
+  grep -qi "content-disposition: inline" "$TMP_DIR/preview-headers.txt"
+  head -c 5 "$TMP_DIR/preview-proposal.pdf" | grep -q "%PDF-"
+done
 curl -fsS -H "Authorization: Bearer $ADMIN_TOKEN" "$API_URL/students/$PROFILE_ID/transcript" -o "$TMP_DIR/downloaded-transcript.pdf"
 head -c 5 "$TMP_DIR/downloaded-transcript.pdf" | grep -q '%PDF-'
 
