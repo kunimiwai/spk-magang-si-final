@@ -114,3 +114,4 @@ jobs:
           curl -fsS -H "Cookie: spk_access=$token" http://localhost:3000/api/backend/students/summary | grep -q '"total":0'
           status=$(curl -sS -o /tmp/spk-forbidden.json -w "%{http_code}" -H "Cookie: spk_access=$token" http://localhost:3000/api/backend/students/me)
           test "$status" = "403"
+          bash scripts/smoke-test.sh
