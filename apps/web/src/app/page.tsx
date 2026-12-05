@@ -226,7 +226,7 @@ export default function HomePage() {
       if (page === "Kriteria dan Bobot") return <>
         <Panel title="Kriteria SAW"><Table headers={["Kode","Kriteria","Jenis"]}>{criteria?.criteria?.map((c:AnyRow)=><tr key={c.id}><td>{c.code}</td><td>{c.name}</td><td>{c.type}</td></tr>)}</Table></Panel>
         <Panel title={"Bobot aktif · Versi " + (criteria?.weightVersion?.version ?? "belum ada")}><form className="form-grid" onSubmit={e=>{e.preventDefault();act(()=>api("criteria/weight-versions",{method:"POST",...json({description:"Pembaruan bobot Admin/Prodi",weights:Object.entries(weights).map(([code,weight])=>({code,weight:Number(weight)}))})}),"Versi bobot baru tersimpan.");}}>
-          {["bidang","nilai","jarak"].map(k=><label className="field" key={k}><span>Bobot {k}</span><input type="number" min="0" max="1" step="0.01" value={weights[k]??0} onChange={e=>setWeights({...weights,[k]:Number(e.target.value)})}/></label>)}
+          {["bidang","nilai","jarak"].map(k=><label className="field" key={k}><span>Bobot {k}</span><input type="number" min="0" step="0.01" value={weights[k]??0} onChange={e=>setWeights({...weights,[k]:Number(e.target.value)})}/></label>)}
           <p className="muted full">Bobot awal prototipe: bidang 0,50; nilai 0,30; jarak 0,20. Total bobot dinormalisasi otomatis menjadi 1 saat disimpan.</p><div className="full"><button className="btn">Simpan bobot versi baru</button></div>
         </form></Panel>
       </>;
