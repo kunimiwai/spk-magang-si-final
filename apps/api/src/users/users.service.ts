@@ -230,8 +230,8 @@ export class UsersService {
 
   async studentSummary() {
     const [total, grouped] = await Promise.all([
-      this.prisma.studentProfile.count(),
-      this.prisma.studentProfile.groupBy({ by: ["interest"], _count: { _all: true } }),
+      this.prisma.studentProfile.count({ where: { user: { is: { isActive: true } } } }),
+      this.prisma.studentProfile.groupBy({ by: ["interest"], where: { user: { is: { isActive: true } } }, _count: { _all: true } }),
     ]);
     return {
       total,
@@ -245,6 +245,7 @@ export class UsersService {
     const skip = (safePage - 1) * take;
     const [items, total] = await this.prisma.$transaction([
       this.prisma.studentProfile.findMany({
+        where: { user: { is: { isActive: true } } },
         include: { user: { select: { id: true, name: true, email: true, isActive: true } } },
         orderBy: { nim: "asc" }, skip, take,
       }),
