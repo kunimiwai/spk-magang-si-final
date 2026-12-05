@@ -93,24 +93,27 @@ export class ClusteringService {
     }
     const partnerNames = new Map(partners.map(partner => [partner.id, partner.name]));
     const assignments = result.assignments.map(assignment => ({ ...assignment, name: partnerNames.get(assignment.id) ?? assignment.id }));
-    const run = await this.prisma.clusterRun.create({
-      data: {
-        clusterCount,
-        seed: 42,
-        sse: result.inertia,
-        silhouette: result.silhouette,
-        inputVersion,
-        status: "SUCCESS",
-        parameters: { ...result.parameters, evaluation: result.evaluation } as unknown as Prisma.InputJsonValue,
-      },
-    });
-    await this.prisma.clusterResult.createMany({
-      data: assignments.map(assignment => ({
-        runId: run.id,
-        partnerId: assignment.id,
-        clusterNo: assignment.cluster,
-        clusterLabel: assignment.interest,
-      })),
+    const run = await this.prisma.$transaction(async tx => {
+      const created = await tx.clusterRun.create({
+        data: {
+          clusterCount,
+          seed: 42,
+          sse: result.inertia,
+          silhouette: result.silhouette,
+          inputVersion,
+          status: "SUCCESS",
+          parameters: { ...result.parameters, evaluation: result.evaluation } as unknown as Prisma.InputJsonValue,
+        },
+      });
+      await tx.clusterResult.createMany({
+        data: assignments.map(assignment => ({
+          runId: created.id,
+          partnerId: assignment.id,
+          clusterNo: assignment.cluster,
+          clusterLabel: assignment.interest,
+        })),
+      });
+      return created;
     });
     await this.audit.record(actorId, "KMEANS_RUN_CREATED", "cluster_run", run.id, {
       clusterCount,
