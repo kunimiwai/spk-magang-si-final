@@ -1,4 +1,4 @@
-import { Injectable, TooManyRequestsException, UnauthorizedException } from "@nestjs/common";
+import { HttpException, HttpStatus, Injectable, UnauthorizedException } from "@nestjs/common";
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { PrismaService } from "../prisma/prisma.service";
 import type { AuthPrincipal } from "./auth.types";
@@ -31,7 +31,7 @@ export class AuthService {
       this.attempts.delete(key);
       return;
     }
-    if (attempt.count >= limit) throw new TooManyRequestsException("Terlalu banyak percobaan login. Coba lagi setelah 15 menit.");
+    if (attempt.count >= limit) throw new HttpException("Terlalu banyak percobaan login. Coba lagi setelah 15 menit.", HttpStatus.TOO_MANY_REQUESTS);
   }
 
   private recordFailure(keys: string[], now: number) {
