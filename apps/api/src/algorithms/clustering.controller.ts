@@ -1,4 +1,4 @@
-import { Body, Controller, Post, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Post, Req, UseGuards } from "@nestjs/common";
 import { IsInt, IsOptional, Max, Min } from "class-validator";
 import { UserRole } from "@prisma/client";
 import { AuthGuard, type AuthenticatedRequest } from "../auth/auth.guard";
@@ -14,6 +14,12 @@ class ClusterDto {
 @UseGuards(AuthGuard, RolesGuard)
 export class ClusteringController {
   constructor(private readonly clustering: ClusteringService) {}
+
+  @Get("latest")
+  @Roles(UserRole.ADMIN)
+  latest() {
+    return this.clustering.latest();
+  }
 
   @Post("run")
   @Roles(UserRole.ADMIN)
