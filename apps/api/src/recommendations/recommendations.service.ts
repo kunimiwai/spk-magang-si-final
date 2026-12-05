@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
+import { createHash } from "node:crypto";
 import { PartnerAvailability } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { calculateSaw, DEFAULT_SAW_CRITERIA, recommendationInputs } from "../algorithms/saw";
@@ -66,11 +67,21 @@ export class RecommendationsService {
     })), relevantGrade);
     const ranked = calculateSaw(criteria, alternatives);
 
-    const latestCluster = await this.prisma.clusterRun.findFirst({
+    const clusterPartners = await this.prisma.partner.findMany({
+      where: { isActive: true, scoreDta: { not: null }, scorePsi: { not: null }, scoreSia: { not: null } },
+      orderBy: { id: "asc" },
+      select: { id: true, scoreDta: true, scorePsi: true, scoreSia: true },
+    });
+    const currentClusterInput = createHash("sha256").update(JSON.stringify(clusterPartners.map(partner => ({
+      id: partner.id,
+      values: [Number(partner.scoreDta), Number(partner.scorePsi), Number(partner.scoreSia)],
+    })))).digest("hex");
+    const latestClusterCandidate = await this.prisma.clusterRun.findFirst({
       where: { status: "SUCCESS" },
       orderBy: { createdAt: "desc" },
       include: { results: true },
     });
+    const latestCluster = latestClusterCandidate?.inputVersion === currentClusterInput ? latestClusterCandidate : null;
     const clusterMap = new Map(
       (latestCluster?.results ?? []).map(result => [
         result.partnerId,
