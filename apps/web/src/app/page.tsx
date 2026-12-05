@@ -129,7 +129,7 @@ export default function HomePage() {
     setNotifications(await api<any>("notifications"));
   };
   const logout = async () => {
-    await fetch("/api/logout", { method: "POST" }); setUser(null); setPage("Dashboard"); setNotice("Anda telah keluar.");
+    await fetch("/api/logout", { method: "POST" }); setImportResult(null); setUser(null); setPage("Dashboard"); setNotice("Anda telah keluar.");
   };
   const download = async (id: string) => {
     try {
@@ -153,6 +153,7 @@ export default function HomePage() {
 
   const importStudents = async (file?: File) => {
     if (!file) return;
+    setImportResult(null);
     const form = new FormData(); form.append("file", file);
     await act(async () => {
       const result = await api<any>("users/import-students", { method: "POST", body: form });
