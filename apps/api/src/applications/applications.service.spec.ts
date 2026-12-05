@@ -68,7 +68,15 @@ describe("ApplicationsService guidance notes", () => {
 });
 
 describe("ApplicationsService application workflow transitions", () => {
-  const base = {
+  const base: {
+    id: string;
+    studentId: string;
+    dpmUserId: string | null;
+    proposalPath: string | null;
+    status: ApplicationStatus;
+    partner: { name: string };
+    student: { name: string };
+  } = {
     id: "application-2",
     studentId: "student-2",
     dpmUserId: null,
