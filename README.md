@@ -19,14 +19,14 @@ Implementasi ini merupakan repository baru yang berdiri sendiri. Prototipe HTML 
 
 - Landing page dan login.
 - Peran Admin/Prodi, Mahasiswa, dan DPM. Mitra tidak memiliki akun.
-- Pengelolaan akun, data mahasiswa, data mitra, kriteria, dan versi bobot.
-- Nilai mata kuliah peminatan DTA, PSI, dan SIA.
-- K-Means dengan standardisasi z-score, inisialisasi farthest-first deterministik, serta evaluasi SSE dan silhouette untuk k=1 sampai 5.
+- Pengelolaan akun, data mahasiswa, data mitra, kriteria, dan versi bobot; impor akun mahasiswa dari XLSX, XLS, dan CSV (maksimal 500 baris/5 MB).
+- Nilai mata kuliah peminatan DTA, PSI, dan SIA; satu mata kuliah semester 5 dan maksimal dua mata kuliah semester 6, sesuai batas pada prototipe.
+- K-Means dengan standardisasi z-score, inisialisasi farthest-first deterministik, evaluasi SSE dan silhouette, minimal lima mitra aktif dengan skor lengkap, serta perhitungan ulang otomatis ketika data mitra berubah.
 - SAW dengan tiga kriteria sesuai prototipe: kesesuaian bidang (benefit, 0,50), kecocokan nilai (benefit, 0,30), dan jarak (cost, 0,20). Bobot disimpan per versi dan dapat diuji sensitivitas ±20%.
 - Rekomendasi personal, snapshot perhitungan, peringkat, penjelasan normalisasi, dan label klaster.
-- Pengajuan magang, unggah proposal PDF, pemeriksaan berkas, penerusan ke mitra melalui kanal eksternal, pencatatan keputusan mitra, dan penetapan DPM.
+- Pengajuan magang, unggah proposal PDF/DOCX, unggah transkrip PDF/JPG/PNG, pemeriksaan berkas, penerusan ke mitra melalui kanal eksternal, pencatatan keputusan mitra, dan penetapan DPM.
 - Catatan bimbingan, notifikasi, dan audit log.
-- Dokumen disimpan di volume privat dan diakses melalui endpoint terotorisasi.
+- Dokumen disimpan di volume privat dan diakses melalui endpoint terotorisasi. Transkrip dibatasi 5 MB dan proposal 10 MB. Kata sandi sementara impor dibuat acak dan hanya dikembalikan satu kali kepada Admin; email kosong mengikuti format prototipe NIM@spk.test.
 
 ## Menjalankan aplikasi dengan Docker
 
@@ -88,8 +88,8 @@ Skor akhir merupakan penjumlahan nilai normalisasi yang dikalikan bobot aktif. R
 - Build API: **npm run build --workspace @spk-magang/api**.
 - Build web: **npm run build --workspace @spk-magang/web**.
 - Clustering: pasang dependensi uji dengan **python -m pip install -r services/clustering/requirements-dev.txt**, lalu jalankan **pytest services/clustering**.
-- CI GitHub Actions menjalankan validasi skema Prisma, generate client, build API/web, dan kompilasi Python.
+- CI GitHub Actions menjalankan validasi skema Prisma, migrasi MySQL, pengujian algoritma API, build API/web, pengujian Python, validasi Docker Compose, dan build ketiga container.
 
 ## Status implementasi
 
-Fondasi, skema/migrasi, autentikasi, hak akses, CRUD utama, perhitungan inti, alur pengajuan, dokumen privat, notifikasi, dan antarmuka peran telah dibuat. Repository belum boleh dianggap siap produksi sebelum workflow CI berhasil, seluruh pengujian integrasi dan penerimaan dijalankan, kebijakan deployment/backup ditetapkan, serta data mitra dan akun institusi dimasukkan dan diverifikasi oleh pihak berwenang.
+Fondasi, skema/migrasi, autentikasi, hak akses, master data, impor mahasiswa, perhitungan inti, analisis K-Means/SAW, alur pengajuan, dokumen privat, notifikasi, dan antarmuka peran telah diimplementasikan. Status CI terakhir perlu diperiksa pada tab Actions. Sistem belum boleh dianggap siap produksi sebelum seluruh pengujian integrasi dan penerimaan pengguna dijalankan, kebijakan deployment/backup/restore ditetapkan, konfigurasi keamanan produksi ditinjau, serta data mitra dan akun institusi dimasukkan dan diverifikasi oleh pihak berwenang.
