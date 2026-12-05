@@ -141,8 +141,12 @@ export default function HomePage() {
     setNotifications(await api<any>("notifications"));
   };
   const markNotificationRead = async (id: string) => {
-    await api("notifications/" + id + "/read", { method: "PATCH" });
-    setNotifications(await api<any>("notifications"));
+    try {
+      await api("notifications/" + id + "/read", { method: "PATCH" });
+      setNotifications(await api<any>("notifications"));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Notifikasi gagal diperbarui");
+    }
   };
   const logout = async () => {
     await fetch("/api/logout", { method: "POST" }); setImportResult(null); setUser(null); setPage("Dashboard"); setNotice("Anda telah keluar.");
