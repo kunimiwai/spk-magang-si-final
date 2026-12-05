@@ -54,7 +54,7 @@ export class ApplicationsService {
       where,
       include: {
         partner: { select: { id: true, name: true, address: true } },
-        student: { select: { id: true, name: true, email: true } },
+        student: { select: { id: true, name: true, email: true, studentProfile: { select: { nim: true, interest: true, entryYear: true } } } },
         dpm: { select: { id: true, name: true, isActive: true } },
         notes: { include: { author: { select: { name: true } } }, orderBy: { createdAt: "desc" }, take: 10 },
       },
