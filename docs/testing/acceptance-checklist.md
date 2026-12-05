@@ -27,12 +27,12 @@ Status: **Belum dijalankan pada lingkungan institusi.** Checklist ini disiapkan 
 - [ ] Pastikan nama mitra duplikat ditolak tanpa membedakan kapitalisasi.
 - [ ] Ubah skor mitra dan pastikan hasil K-Means otomatis dihitung ulang.
 - [ ] Pastikan hasil klaster menampilkan SSE, silhouette, evaluasi jumlah klaster, nama mitra, dan label dominan.
-- [ ] Pastikan sistem menolak pengarsipan jika jumlah mitra aktif tinggal lima.
+- [ ] Pastikan sistem menolak pengarsipan mitra berskor lengkap jika tindakan itu membuat jumlah mitra aktif dengan skor DTA/PSI/SIA lengkap kurang dari lima.
 - [ ] Pastikan hasil klaster lama tidak digunakan ketika snapshot mitra telah berubah.
 
 ### SAW dan bobot
 - [ ] Pastikan bobot awal bidang/nilai/jarak adalah 0,50/0,30/0,20.
-- [ ] Simpan versi bobot baru dan pastikan total bobot harus 1.
+- [ ] Simpan versi bobot baru dengan angka masukan yang tidak berjumlah 1 dan pastikan sistem menormalisasi total bobot tersimpan menjadi 1; total nol harus ditolak.
 - [ ] Jalankan SAW seluruh mahasiswa dan periksa matriks input, normalisasi benefit/cost, nilai terbobot, skor, dan peringkat.
 - [ ] Periksa uji sensitivitas ±20%.
 - [ ] Pastikan mitra berstatus tidak tersedia tidak ikut dirangking, sedangkan perlu konfirmasi tetap dapat ditampilkan dengan penanda.
