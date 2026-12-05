@@ -32,3 +32,9 @@ td,th{border-color:var(--line)}
 .warning{background:#3a2f12;color:#ffd37a}
 .note-card,.recommend-card{border-color:var(--line)}
 }
+
+.progress-steps{display:flex;flex-direction:column;gap:4px;min-width:145px;font-size:11px;color:var(--muted)}
+.progress-steps span{display:block;padding:3px 7px;border-left:2px solid var(--line)}
+.progress-steps span.complete{border-color:#16a34a;color:#15803d}
+.progress-steps span.warning-step{border-color:#d97706;color:#a16207}
+.progress-steps span.failed{border-color:#dc2626;color:#b91c1c}
