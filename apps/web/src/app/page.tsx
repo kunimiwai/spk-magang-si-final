@@ -73,7 +73,7 @@ export default function HomePage() {
     setStudents(values[0].items || []); setStudentTotal(values[0].total || 0);
     setPartners(values[1].items || []); setPartnerTotal(values[1].total || 0);
     setApplications(values[2] || []);
-    setAccounts(values[3].items || []); setAccountTotal(values[3].total || 0); setAccountTotal(values[3].total || 0);
+    setAccounts(values[3].items || []); setAccountTotal(values[3].total || 0);
     setCriteria(values[4]);
     if (values[4]?.weightVersion?.weights) {
       setWeights(Object.fromEntries(values[4].weightVersion.weights.map((w: AnyRow) => [w.code, Number(w.weight)])));
