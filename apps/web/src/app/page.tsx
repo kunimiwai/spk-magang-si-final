@@ -63,6 +63,7 @@ export default function HomePage() {
   const [cluster, setCluster] = useState<AnyRow | null>(null);
   const [sawResults, setSawResults] = useState<AnyRow | null>(null);
   const [sawStudentNim, setSawStudentNim] = useState("");
+  const [recommendationSort, setRecommendationSort] = useState("new");
   const [weights, setWeights] = useState<Record<string, number>>({ bidang: .5, nilai: .3, jarak: .2 });
   const [partner, setPartner] = useState<AnyRow>({ name: "", category: "", address: "", sourceDescription: "", distanceKm: 5, minimumGrade: 70, availability: "PERLU_KONFIRMASI", verification: "BELUM_ADA", scoreDta: 50, scorePsi: 50, scoreSia: 50 });
   const [editingPartnerId, setEditingPartnerId] = useState<string | null>(null);
@@ -255,7 +256,7 @@ export default function HomePage() {
           </>;})()}
         </>}
       </Panel>;
-      if (page === "Hasil Rekomendasi") return <Panel title="Hasil rekomendasi SAW"><p>Jalankan perhitungan untuk seluruh mahasiswa yang sudah mengisi nilai mata kuliah peminatan. Setiap hasil disimpan sebagai run terpisah dengan versi bobot dan snapshot input.</p><Btn disabled={busy} onClick={runAllSaw}>Hitung SAW seluruh mahasiswa</Btn>{sawResults&&sawResults.results?.map((entry:AnyRow)=><div className="note-card" key={entry.nim}><b>{entry.nim} · {entry.interest}</b><Table headers={["Peringkat","Mitra","Skor SAW","Klaster"]}>{(entry.result.items||[]).slice(0,3).map((r:AnyRow)=><tr key={r.id}><td>{r.rank}</td><td>{r.partner.name}</td><td>{Number(r.score).toFixed(4)}</td><td>{r.clusterLabel||"Belum dianalisis"}</td></tr>)}</Table></div>)}</Panel>;
+      if (page === "Hasil Rekomendasi") return <Panel title="Hasil rekomendasi SAW"><p>Jalankan perhitungan untuk seluruh mahasiswa yang sudah mengisi nilai mata kuliah peminatan. Setiap hasil disimpan sebagai run terpisah dengan versi bobot dan snapshot input.</p><Btn disabled={busy} onClick={runAllSaw}>Hitung SAW seluruh mahasiswa</Btn>{sawResults&&<><label className="field"><span>Urutkan hasil</span><select value={recommendationSort} onChange={e=>setRecommendationSort(e.target.value)}><option value="new">Data terbaru</option><option value="score">Skor tertinggi</option></select></label>{[...sawResults.results].sort((a:AnyRow,b:AnyRow)=>recommendationSort==="score"?Number(b.result.items?.[0]?.score||0)-Number(a.result.items?.[0]?.score||0):new Date(b.updatedAt).getTime()-new Date(a.updatedAt).getTime()).map((entry:AnyRow)=><div className="note-card" key={entry.nim}><b>{entry.nim} · {entry.interest}</b><small className="muted">Diperbarui {new Date(entry.updatedAt).toLocaleString("id-ID")}</small><Table headers={["Peringkat","Mitra","Skor SAW","Klaster"]}>{(entry.result.items||[]).slice(0,3).map((r:AnyRow)=><tr key={r.id}><td>{r.rank}</td><td>{r.partner.name}</td><td>{Number(r.score).toFixed(4)}</td><td>{r.clusterLabel||"Belum dianalisis"}</td></tr>)}</Table></div>)}</>}</Panel>;
       if (page === "Pengajuan dan DPM") return <>
         <Panel title="Pengajuan mahasiswa"><Table headers={["Mahasiswa","Peminatan","Mitra","Status berkas","Proposal","Diteruskan","Status pengajuan","DPM","Tindakan Admin"]}>{applications.map(a=><tr key={a.id}>
           <td>{a.student?.name}</td><td>{a.interestSnapshot}</td><td>{a.partner?.name}</td>
