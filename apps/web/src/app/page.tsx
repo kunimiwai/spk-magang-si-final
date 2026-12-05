@@ -287,7 +287,7 @@ export default function HomePage() {
     if (user?.role === "MAHASISWA") {
       if (page === "Profil dan Nilai") return <Panel title="Profil peminatan dan nilai"><form className="form-grid" onSubmit={e=>{e.preventDefault();act(()=>api("students/me",{method:"PUT",...json({interest,relevantGrades:grades})}),"Profil dan nilai tersimpan.");}}>
         <label className="field"><span>Peminatan</span><select value={interest} onChange={e=>{setInterest(e.target.value);setGrades({});}}><option>DTA</option><option>PSI</option><option>SIA</option></select></label>
-        <p className="muted full">Konversi nilai: A=4, B=3, C=2, D=1, E=0. Nilai relevan adalah rata-rata bobot nilai dikali 25. Isi satu mata kuliah semester 5 dan maksimal dua dari tiga mata kuliah semester 6.</p>
+        <p className="muted full">Konversi nilai: A=4, B=3, C=2, D=1, E=0. Nilai relevan adalah rata-rata bobot nilai dikali 25. Isi minimal satu nilai. Semester 5 menyediakan satu mata kuliah dan semester 6 maksimal dua dari tiga mata kuliah.</p>
         <div className="full"><b>Semester 5 · 1 mata kuliah</b></div>
         {SUBJECTS[interest]?.slice(0,1).map(subject=><label className="field" key={subject}><span>{subject}</span><select value={grades[subject]===undefined?"":String(grades[subject])} onChange={e=>{const next={...grades};if(e.target.value===""){delete next[subject];}else{next[subject]=Number(e.target.value);}setGrades(next);setError("");}}><option value="">Belum diisi</option>{[["A (4,00)",4],["B (3,00)",3],["C (2,00)",2],["D (1,00)",1],["E (0,00)",0]].map(x=><option key={x[1]} value={x[1]}>{x[0]}</option>)}</select></label>)}
         <div className="full"><b>Semester 6 · pilih maksimal 2 dari 3 mata kuliah</b></div>
