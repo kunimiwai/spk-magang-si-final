@@ -138,7 +138,9 @@ export class UsersService {
     const existing = await this.prisma.user.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException("Akun tidak ditemukan");
     if (input.name !== undefined && !input.name.trim()) throw new BadRequestException("Nama akun tidak boleh kosong");
+    if (input.password && (input.password.length < 12 || input.password.length > 128)) throw new BadRequestException("Kata sandi harus 12 sampai 128 karakter");
     const email = input.email?.trim().toLowerCase();
+    if (email && (email.length > 190 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))) throw new BadRequestException("Format email tidak valid");
     if (email && email !== existing.email) {
       const duplicate = await this.prisma.user.findUnique({ where: { email } });
       if (duplicate) throw new ConflictException("Email sudah digunakan");
