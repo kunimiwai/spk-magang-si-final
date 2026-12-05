@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
+import { ClusteringService } from "../algorithms/clustering.service";
 
 type PartnerInput = {
   name?: string; category?: string; address?: string; distanceKm?: number;
@@ -11,7 +12,7 @@ type PartnerInput = {
 
 @Injectable()
 export class PartnersService {
-  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
+  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService, private readonly clustering: ClusteringService) {}
 
   private validateComplete(input: {
     name: string; address: string; distanceKm: number; minimumGrade: number;
@@ -63,6 +64,7 @@ export class PartnersService {
       },
     });
     await this.invalidateClusters();
+    await this.refreshClusters(actorId);
     await this.audit.record(actorId, "PARTNER_CREATED", "partner", created.id, { name: created.name });
     return created;
   }
@@ -90,6 +92,7 @@ export class PartnersService {
       },
     });
     await this.invalidateClusters();
+    await this.refreshClusters(actorId);
     await this.audit.record(actorId, "PARTNER_UPDATED", "partner", updated.id, { name: updated.name });
     return updated;
   }
@@ -100,11 +103,24 @@ export class PartnersService {
     if (activeCount <= 5) throw new BadRequestException("Minimal lima mitra aktif harus dipertahankan untuk analisis K-Means");
     const updated = await this.prisma.partner.update({ where: { id }, data: { isActive: false } });
     await this.invalidateClusters();
+    await this.refreshClusters(actorId);
     await this.audit.record(actorId, "PARTNER_ARCHIVED", "partner", updated.id);
     return { id: updated.id, isActive: updated.isActive };
   }
 
   private async invalidateClusters() {
     await this.prisma.clusterRun.updateMany({ where: { status: "SUCCESS" }, data: { status: "STALE" } });
+  }
+
+  private async refreshClusters(actorId: string) {
+    const count = await this.prisma.partner.count({
+      where: { isActive: true, scoreDta: { not: null }, scorePsi: { not: null }, scoreSia: { not: null } },
+    });
+    if (count < 5) return;
+    try {
+      await this.clustering.run(3, actorId);
+    } catch {
+      // Keep prior runs stale; the Admin can retry from the K-Means analysis page.
+    }
   }
 }
