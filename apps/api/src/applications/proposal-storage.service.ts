@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { createReadStream } from "node:fs";
-import { mkdir, writeFile } from "node:fs/promises";
+import { chmod, mkdir, unlink, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { resolve, join } from "node:path";
 import { ApplicationStatus, UserRole } from "@prisma/client";
@@ -39,9 +39,19 @@ export class ProposalStorageService {
     }
     const key = "proposal-" + randomUUID() + type.extension;
     const root = this.root();
-    await mkdir(root, { recursive: true });
+    await mkdir(root, { recursive: true, mode: 0o700 });
+    await chmod(root, 0o700);
     await writeFile(join(root, key), file.buffer, { flag: "wx", mode: 0o600 });
-    return this.prisma.application.update({ where: { id: applicationId }, data: { proposalPath: key } });
+    try {
+      const updated = await this.prisma.application.update({ where: { id: applicationId }, data: { proposalPath: key } });
+      if (application.proposalPath && /^proposal-[a-f0-9-]+\\.(pdf|docx)$/.test(application.proposalPath)) {
+        await unlink(join(root, application.proposalPath)).catch(() => undefined);
+      }
+      return updated;
+    } catch (error) {
+      await unlink(join(root, key)).catch(() => undefined);
+      throw error;
+    }
   }
 
   async download(user: AuthPrincipal, applicationId: string) {
