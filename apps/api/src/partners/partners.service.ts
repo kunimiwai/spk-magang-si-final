@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
 
@@ -12,6 +12,19 @@ type PartnerInput = {
 @Injectable()
 export class PartnersService {
   constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
+
+  private validateComplete(input: {
+    name: string; address: string; distanceKm: number; minimumGrade: number;
+    scoreDta: number; scorePsi: number; scoreSia: number;
+  }) {
+    if (!input.name.trim()) throw new BadRequestException("Nama mitra wajib diisi");
+    if (!input.address.trim()) throw new BadRequestException("Alamat wajib diisi; gunakan 'Belum terverifikasi' jika alamat belum diketahui");
+    if (!Number.isFinite(input.distanceKm) || input.distanceKm <= 0) throw new BadRequestException("Jarak harus lebih dari 0 km");
+    if (!Number.isFinite(input.minimumGrade) || input.minimumGrade < 0 || input.minimumGrade > 100) throw new BadRequestException("Nilai minimum harus berada pada rentang 0 sampai 100");
+    for (const [label, value] of [["DTA", input.scoreDta], ["PSI", input.scorePsi], ["SIA", input.scoreSia]] as const) {
+      if (!Number.isFinite(value) || value < 0 || value > 100) throw new BadRequestException("Skor " + label + " harus berada pada rentang 0 sampai 100");
+    }
+  }
 
   async list(page = 1) {
     const take = 50;
@@ -30,16 +43,23 @@ export class PartnersService {
   }
 
   async create(input: PartnerInput, actorId: string) {
-    if (!input.name?.trim()) throw new BadRequestException("Nama mitra wajib diisi");
+    const data = {
+      name: input.name?.trim() ?? "",
+      address: input.address?.trim() ?? "",
+      distanceKm: input.distanceKm ?? Number.NaN,
+      minimumGrade: input.minimumGrade ?? Number.NaN,
+      scoreDta: input.scoreDta ?? Number.NaN,
+      scorePsi: input.scorePsi ?? Number.NaN,
+      scoreSia: input.scoreSia ?? Number.NaN,
+    };
+    this.validateComplete(data);
+    const duplicate = await this.prisma.partner.findFirst({ where: { name: data.name } });
+    if (duplicate) throw new ConflictException("Nama mitra sudah terdaftar");
     const created = await this.prisma.partner.create({
       data: {
-        name: input.name.trim(), category: input.category, address: input.address,
-        distanceKm: input.distanceKm, minimumGrade: input.minimumGrade,
-        availability: input.availability ?? "PERLU_KONFIRMASI",
-        verification: input.verification ?? "BELUM_ADA",
-        sourceDescription: input.sourceDescription,
+        ...data, category: input.category?.trim(), availability: input.availability ?? "PERLU_KONFIRMASI",
+        verification: input.verification ?? "BELUM_ADA", sourceDescription: input.sourceDescription?.trim(),
         sourceCheckedAt: input.verification && input.verification !== "BELUM_ADA" ? new Date() : null,
-        scoreDta: input.scoreDta, scorePsi: input.scorePsi, scoreSia: input.scoreSia,
       },
     });
     await this.invalidateClusters();
@@ -48,17 +68,25 @@ export class PartnersService {
   }
 
   async update(id: string, input: PartnerInput, actorId: string) {
-    await this.get(id);
-    if (input.name !== undefined && !input.name.trim()) throw new BadRequestException("Nama mitra tidak boleh kosong");
+    const current = await this.get(id);
+    const data = {
+      name: (input.name ?? current.name).trim(),
+      address: (input.address ?? current.address ?? "").trim(),
+      distanceKm: input.distanceKm ?? Number(current.distanceKm),
+      minimumGrade: input.minimumGrade ?? Number(current.minimumGrade),
+      scoreDta: input.scoreDta ?? Number(current.scoreDta),
+      scorePsi: input.scorePsi ?? Number(current.scorePsi),
+      scoreSia: input.scoreSia ?? Number(current.scoreSia),
+    };
+    this.validateComplete(data);
+    const duplicate = await this.prisma.partner.findFirst({ where: { name: data.name, id: { not: id } } });
+    if (duplicate) throw new ConflictException("Nama mitra sudah digunakan");
     const updated = await this.prisma.partner.update({
       where: { id },
       data: {
-        name: input.name?.trim(), category: input.category, address: input.address,
-        distanceKm: input.distanceKm, minimumGrade: input.minimumGrade,
-        availability: input.availability, verification: input.verification,
-        sourceDescription: input.sourceDescription,
+        ...data, category: input.category, availability: input.availability, verification: input.verification,
+        sourceDescription: input.sourceDescription?.trim(),
         sourceCheckedAt: input.verification ? (input.verification === "BELUM_ADA" ? null : new Date()) : undefined,
-        scoreDta: input.scoreDta, scorePsi: input.scorePsi, scoreSia: input.scoreSia,
       },
     });
     await this.invalidateClusters();
@@ -68,6 +96,8 @@ export class PartnersService {
 
   async deactivate(id: string, actorId: string) {
     await this.get(id);
+    const activeCount = await this.prisma.partner.count({ where: { isActive: true } });
+    if (activeCount <= 5) throw new BadRequestException("Minimal lima mitra aktif harus dipertahankan untuk analisis K-Means");
     const updated = await this.prisma.partner.update({ where: { id }, data: { isActive: false } });
     await this.invalidateClusters();
     await this.audit.record(actorId, "PARTNER_ARCHIVED", "partner", updated.id);
