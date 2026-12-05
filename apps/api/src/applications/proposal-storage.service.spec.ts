@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException } from "@nestjs/common";
 import { ApplicationStatus, UserRole } from "@prisma/client";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProposalStorageService } from "./proposal-storage.service";
@@ -104,7 +104,7 @@ describe("ProposalStorageService upload validation", () => {
   it("stores a valid PDF under a generated private filename", async () => {
     prisma.application.findUnique
       .mockResolvedValueOnce(application)
-      .mockResolvedValueOnce({ ...application, proposalPath: expect.any(String) });
+      .mockResolvedValueOnce({ ...application, proposalPath: "proposal-12345678-1234-1234-1234-123456789abc.pdf" });
     await service.upload(student as any, "application-1", pdfFile());
     expect(prisma.application.updateMany).toHaveBeenCalledWith(expect.objectContaining({
       where: {
@@ -122,7 +122,6 @@ describe("ProposalStorageService upload validation", () => {
     prisma.application.updateMany.mockResolvedValue({ count: 0 });
     await expect(service.upload(student as any, "application-1", pdfFile()))
       .rejects.toBeInstanceOf(BadRequestException);
-    const { readdir } = await import("node:fs/promises");
     expect(await readdir(uploadRoot)).toEqual([]);
   });
 });
