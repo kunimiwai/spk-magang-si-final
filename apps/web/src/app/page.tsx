@@ -103,7 +103,7 @@ export default function HomePage() {
     if (!user) return;
     const loader = user.role === "ADMIN" ? loadAdmin : user.role === "MAHASISWA" ? loadStudent : loadDpm;
     loader().catch(e => setError(e.message));
-  }, [user, page, loadAdmin, loadStudent, loadDpm]);
+  }, [user, loadAdmin, loadStudent, loadDpm]);
 
   useEffect(() => {
     if (!user || user.role !== "ADMIN" || page !== "Analisis K-Means") return;
