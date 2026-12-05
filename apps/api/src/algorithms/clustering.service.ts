@@ -12,7 +12,7 @@ export class ClusteringService {
     const partners = await this.prisma.partner.findMany({
       where: { isActive: true, scoreDta: { not: null }, scorePsi: { not: null }, scoreSia: { not: null } },
       orderBy: { id: "asc" },
-      select: { id: true, scoreDta: true, scorePsi: true, scoreSia: true },
+      select: { id: true, name: true, scoreDta: true, scorePsi: true, scoreSia: true },
     });
     if (partners.length < 5 || clusterCount >= partners.length) {
       throw new UnprocessableEntityException("Minimal lima mitra aktif dengan skor DTA, PSI, dan SIA lengkap diperlukan untuk analisis K-Means");
@@ -63,6 +63,8 @@ export class ClusteringService {
         !Array.isArray(result.evaluation)) {
       throw new BadGatewayException("Hasil K-Means tidak lengkap atau tidak valid");
     }
+    const partnerNames = new Map(partners.map(partner => [partner.id, partner.name]));
+    const assignments = result.assignments.map(assignment => ({ ...assignment, name: partnerNames.get(assignment.id) ?? assignment.id }));
     const run = await this.prisma.clusterRun.create({
       data: {
         clusterCount,
@@ -75,7 +77,7 @@ export class ClusteringService {
       },
     });
     await this.prisma.clusterResult.createMany({
-      data: result.assignments.map(assignment => ({
+      data: assignments.map(assignment => ({
         runId: run.id,
         partnerId: assignment.id,
         clusterNo: assignment.cluster,
@@ -87,6 +89,6 @@ export class ClusteringService {
       inputVersion,
       partnerCount: partners.length,
     });
-    return { run, assignments: result.assignments };
+    return { run, assignments };
   }
 }
