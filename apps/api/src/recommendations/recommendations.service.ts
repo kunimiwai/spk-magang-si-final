@@ -11,6 +11,7 @@ export class RecommendationsService {
 
   async forAllStudents() {
     const profiles = await this.prisma.studentProfile.findMany({
+      where: { user: { is: { isActive: true } } },
       select: { userId: true, nim: true, interest: true, relevantGrades: true },
       orderBy: { nim: "asc" },
     });
