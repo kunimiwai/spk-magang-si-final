@@ -15,6 +15,16 @@ export class ClusteringService {
       include: { results: { include: { partner: { select: { name: true } } }, orderBy: { clusterNo: "asc" } } },
     });
     if (!run) return null;
+    const partners = await this.prisma.partner.findMany({
+      where: { isActive: true, scoreDta: { not: null }, scorePsi: { not: null }, scoreSia: { not: null } },
+      orderBy: { id: "asc" },
+      select: { id: true, scoreDta: true, scorePsi: true, scoreSia: true },
+    });
+    const inputVersion = createHash("sha256").update(JSON.stringify(partners.map(partner => ({
+      id: partner.id,
+      values: [Number(partner.scoreDta), Number(partner.scorePsi), Number(partner.scoreSia)],
+    })))).digest("hex");
+    if (run.inputVersion !== inputVersion) return null;
     return {
       run,
       assignments: run.results.map(result => ({
