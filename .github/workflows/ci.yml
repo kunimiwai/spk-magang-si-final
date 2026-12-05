@@ -111,14 +111,21 @@ jobs:
             if curl -fsS http://localhost:3000/ >/dev/null 2>&1; then break; fi
             sleep 2
           done
+          echo "Smoke check: public web page"
           curl -fsS http://localhost:3000/ >/dev/null
-          curl -fsS -H "Content-Type: application/json" \
+          echo "Smoke check: Admin login through Next.js proxy"
+          web_login_status=$(curl -sS -o /tmp/spk-login.json -w "%{http_code}" -H "Content-Type: application/json" \
             -d "{\"email\":\"$BOOTSTRAP_ADMIN_EMAIL\",\"password\":\"$BOOTSTRAP_ADMIN_PASSWORD\"}" \
-            http://localhost:3000/api/backend/auth/login >/tmp/spk-login.json
+            http://localhost:3000/api/backend/auth/login)
+          if [ "$web_login_status" != "200" ]; then cat /tmp/spk-login.json; exit 1; fi
           grep -q '"ADMIN"' /tmp/spk-login.json
-          token=$(curl -fsS -H "Content-Type: application/json" \
+          echo "Smoke check: direct API Admin login"
+          api_login_status=$(curl -sS -o /tmp/spk-api-login.json -w "%{http_code}" -H "Content-Type: application/json" \
             -d "{\"email\":\"$BOOTSTRAP_ADMIN_EMAIL\",\"password\":\"$BOOTSTRAP_ADMIN_PASSWORD\"}" \
-            http://localhost:4000/api/auth/login | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(JSON.parse(s).accessToken))")
+            http://localhost:4000/api/auth/login)
+          if [ "$api_login_status" != "200" ]; then cat /tmp/spk-api-login.json; exit 1; fi
+          token=$(node -e "let s=require('fs').readFileSync('/tmp/spk-api-login.json','utf8');process.stdout.write(JSON.parse(s).accessToken)")
+          echo "Smoke check: proxy session identity"
           curl -fsS -H "Cookie: spk_access=$token" http://localhost:3000/api/backend/auth/me | grep -q "$BOOTSTRAP_ADMIN_EMAIL"
           curl -fsS -H "Cookie: spk_access=$token" http://localhost:3000/api/backend/students/summary | grep -q '"total":0'
           status=$(curl -sS -o /tmp/spk-forbidden.json -w "%{http_code}" -H "Cookie: spk_access=$token" http://localhost:3000/api/backend/students/me)
