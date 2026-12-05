@@ -1,6 +1,7 @@
 from fastapi.testclient import TestClient
 from main import app, silhouette
 import numpy as np
+import pytest
 
 client = TestClient(app)
 
