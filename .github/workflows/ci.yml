@@ -42,7 +42,7 @@ jobs:
       - name: Install Node dependencies
         run: npm install --no-audit --no-fund
       - name: Export generated npm lockfile for repository bootstrap
-        if: ${{ !hashFiles('package-lock.json') }}
+        if: always()
         run: |
           echo "GENERATED_NPM_LOCKFILE_BEGIN"
           cat package-lock.json
