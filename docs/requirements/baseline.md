@@ -14,7 +14,7 @@ Sumber utama: prototipe HTML SPK Magang SI yang diberikan pengguna. Dokumen ini 
 - Memeriksa kelengkapan proposal mahasiswa.
 - Meneruskan berkas ke mitra dan mencatat keputusan mitra.
 - Menetapkan DPM setelah mitra menerima mahasiswa.
-- Mengelola akun.
+- Mengelola akun, termasuk impor akun mahasiswa dari Excel/CSV.
 - Melihat informasi struktur basis data.
 
 ### Mahasiswa
@@ -33,8 +33,10 @@ Sumber utama: prototipe HTML SPK Magang SI yang diberikan pengguna. Dokumen ini 
 ## 2. Data dan analisis keputusan
 
 - Peminatan yang ditampilkan: DTA, PSI, dan SIA.
+- Nilai mata kuliah relevan memakai konversi A=4, B=3, C=2, D=1, E=0; satu mata kuliah semester 5 dan maksimal dua mata kuliah semester 6.
+- Impor mahasiswa menerima XLSX, XLS, dan CSV dengan kolom NIM, nama, angkatan, peminatan, serta email/password opsional.
 - Profil mitra memiliki nilai kesesuaian bidang, jarak, nilai minimum, status lowongan, dan informasi sumber/verifikasi.
-- K-Means mengelompokkan profil mitra.
+- K-Means mengelompokkan profil mitra; prototipe menghitung ulang klaster setelah data mitra ditambah, diubah, atau dihapus, dan mempertahankan minimal lima mitra agar analisis dapat dijalankan.
 - SAW menghasilkan skor dan urutan alternatif berdasarkan kriteria serta bobot.
 - Antarmuka menampilkan alasan rekomendasi, termasuk kesesuaian peminatan, klaster, jarak, dan pemenuhan nilai minimum.
 - Tersedia uji sensitivitas dengan perubahan bobot ±20%.
