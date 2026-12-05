@@ -85,9 +85,9 @@ export default function HomePage() {
     }
   }, [studentPage, partnerPage, accountPage]);
   const loadStudent = useCallback(async () => {
-    const values = await Promise.all([api<any>("students/me"), api<any>("recommendations/me"), api<any>("applications")]);
+    const values = await Promise.all([api<any>("students/me"), api<any>("applications")]);
     setProfile(values[0]); setInterest(values[0].interest); setGrades(values[0].relevantGrades || {});
-    setRecommendations(values[1]); setApplications(values[2] || []);
+    setApplications(values[1] || []);
   }, []);
   const loadDpm = useCallback(async () => setApplications(await api<any>("applications")), []);
 
@@ -111,6 +111,11 @@ export default function HomePage() {
   useEffect(() => {
     if (!user || user.role !== "ADMIN" || page !== "Analisis K-Means") return;
     api<any>("analysis/kmeans/latest").then(setCluster).catch(e => setError(e.message));
+  }, [user, page]);
+
+  useEffect(() => {
+    if (!user || user.role !== "MAHASISWA" || page !== "Rekomendasi") return;
+    api<any>("recommendations/me").then(setRecommendations).catch(e => setError(e.message));
   }, [user, page]);
 
   const act = async (fn: () => Promise<any>, success: string) => {
