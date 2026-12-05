@@ -20,7 +20,7 @@ Implementasi ini merupakan repository baru yang berdiri sendiri. Prototipe HTML 
 - Landing page dan login.
 - Peran Admin/Prodi, Mahasiswa, dan DPM. Mitra tidak memiliki akun.
 - Pengelolaan akun, data mahasiswa, data mitra, kriteria, dan versi bobot; impor akun mahasiswa dari XLSX, XLS, dan CSV (maksimal 500 baris/5 MB).
-- Nilai mata kuliah peminatan DTA, PSI, dan SIA; satu mata kuliah semester 5 dan maksimal dua mata kuliah semester 6, sesuai batas pada prototipe.
+- Nilai mata kuliah peminatan DTA, PSI, dan SIA; maksimal satu mata kuliah semester 5 dan maksimal dua mata kuliah semester 6, dengan minimal satu nilai terisi, sesuai batas pada prototipe.
 - K-Means dengan standardisasi z-score, inisialisasi farthest-first deterministik, evaluasi SSE dan silhouette, minimal lima mitra aktif dengan skor lengkap, serta perhitungan ulang otomatis ketika data mitra berubah.
 - SAW dengan tiga kriteria sesuai prototipe: kesesuaian bidang (benefit, 0,50), kecocokan nilai (benefit, 0,30), dan jarak (cost, 0,20). Bobot disimpan per versi dan dapat diuji sensitivitas ±20%.
 - Rekomendasi personal, snapshot perhitungan, peringkat, penjelasan normalisasi, dan label klaster.
