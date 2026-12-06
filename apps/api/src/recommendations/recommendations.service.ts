@@ -40,6 +40,7 @@ export class RecommendationsService {
   async latestAll() {
     const profiles = await this.prisma.studentProfile.findMany({where:{user:{is:{isActive:true}}},select:{userId:true,nim:true,interest:true,entryYear:true,updatedAt:true,user:{select:{name:true}}}});
     const latestWeight=await this.prisma.weightVersion.findFirst({orderBy:{version:"desc"},select:{id:true}});
+    const currentPartners=await this.prisma.partner.findMany({where:{isActive:true,availability:{not:PartnerAvailability.TIDAK_TERSEDIA},distanceKm:{gt:0},minimumGrade:{gt:0}},select:{id:true,scoreDta:true,scorePsi:true,scoreSia:true,updatedAt:true}});
     const results=await Promise.all(profiles.map(async p=>{
       const run=await this.prisma.recommendationRun.findFirst({where:{studentId:p.userId},orderBy:[{createdAt:"desc"},{id:"desc"}],include:{results:{orderBy:{rank:"asc"},include:{partner:{select:{name:true,category:true,address:true,updatedAt:true}}}}}});
       if(!run)return null;
@@ -51,7 +52,10 @@ export class RecommendationsService {
         const e=(row.explanation??{}) as any;
         return {id:row.partnerId,rank:row.rank,score:Number(row.score),normalized:e.normalized??{},weighted:e.weighted??{},partner:{...a,id:row.partnerId,name:a.name??row.partner.name,category:row.partner.category,address:row.partner.address},clusterLabel:labels.find(l=>l.partnerId===row.partnerId)?.clusterLabel??null};
       });
-      return {nim:p.nim,name:p.user.name,entryYear:p.entryYear,interest:snapshot.interest??p.interest,updatedAt:run.createdAt,stale:p.updatedAt>run.createdAt||run.weightVersionId!==(latestWeight?.id??null)||run.results.some(r=>r.partner.updatedAt>run.createdAt),result:{runId:run.id,relevantGrade:snapshot.relevantGrade,criteria:snapshot.criteria??[],items,sensitivity:[]}};
+      const field=p.interest==="DTA"?"scoreDta":p.interest==="PSI"?"scorePsi":"scoreSia";
+      const eligible=currentPartners.filter(x=>x[field]!==null);
+      const partnerChanged=eligible.length!==alternatives.length||eligible.some(x=>x.updatedAt>run.createdAt||!alternatives.some((a:any)=>a.id===x.id));
+      return {nim:p.nim,name:p.user.name,entryYear:p.entryYear,interest:snapshot.interest??p.interest,updatedAt:run.createdAt,stale:partnerChanged||p.updatedAt>run.createdAt||run.weightVersionId!==(latestWeight?.id??null)||run.results.some(r=>r.partner.updatedAt>run.createdAt),result:{runId:run.id,relevantGrade:snapshot.relevantGrade,criteria:snapshot.criteria??[],items,sensitivity:[]}};
     }));
     const available=results.filter(r=>r!==null);
     return {total:available.length,results:available};

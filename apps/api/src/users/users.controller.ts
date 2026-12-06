@@ -33,6 +33,10 @@ class CreateAccountDto {
 export class UsersController {
   constructor(private readonly users: UsersService) {}
 
+  @Get("users/dpms")
+  @Roles(UserRole.ADMIN)
+  listDpms(){return this.users.listDpms();}
+
   @Get("users")
   @Roles(UserRole.ADMIN)
   listAccounts(@Query("page", new ParseIntPipe({ optional: true })) page = 1, @Query("search") search = "", @Query("role") role = "") {

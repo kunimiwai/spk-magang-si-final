@@ -192,6 +192,8 @@ export class UsersService {
     return updated;
   }
 
+  async listDpms() { return this.prisma.user.findMany({where:{role:UserRole.DPM,isActive:true,dpmProfile:{is:{isActive:true}}},select:{id:true,name:true,email:true,isActive:true,role:true},orderBy:{name:"asc"}}); }
+
   async listAccounts(page = 1, search = "", role = "") {
     const take = 50;
     const safePage = Math.max(1, page);

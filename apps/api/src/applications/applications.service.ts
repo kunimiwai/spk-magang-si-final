@@ -78,7 +78,7 @@ export class ApplicationsService {
   async review(id: string, status: ApplicationStatus, actorId: string, note?: string) {
     const current = await this.prisma.application.findUnique({ where: { id }, include: { partner: true, student: { select: { studentProfile: { select: { transcriptPath: true } } } } } });
     if (!current) throw new NotFoundException("Pengajuan tidak ditemukan");
-    if (current.status !== ApplicationStatus.MENUNGGU_PEMERIKSAAN && current.status !== ApplicationStatus.PERLU_PERBAIKAN) {
+    if (current.status !== ApplicationStatus.MENUNGGU_PEMERIKSAAN) {
       throw new BadRequestException("Status pengajuan tidak dapat diperiksa pada tahap ini");
     }
     if (status !== ApplicationStatus.PERLU_PERBAIKAN && status !== ApplicationStatus.LENGKAP) {
