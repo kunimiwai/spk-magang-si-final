@@ -44,3 +44,55 @@ td,th{border-color:var(--line)}
 
 /* Clean, text-led institutional interface. */
 .stat-action{min-height:92px;align-items:flex-start;flex-direction:column;justify-content:center;gap:0}.stat-action b{font-variant-numeric:tabular-nums}.best-card{align-items:flex-start}.bell{font-size:12px;font-weight:600;white-space:nowrap}.account-dropdown p{margin:0 0 10px}
+
+/* Responsive spacing and partner archive management. */
+.topbar{height:auto;min-height:64px;display:flex;align-items:center;justify-content:flex-start;gap:14px;padding:12px 24px;flex-wrap:wrap}
+.topbar .sidebar-toggle{flex:0 0 auto;width:40px;height:40px;padding:0;display:grid;place-items:center;font-size:17px}
+.topbar .topbar-heading{display:flex;flex:1 1 240px;flex-direction:column;gap:4px;min-width:0;margin-right:auto;line-height:1.35;overflow-wrap:anywhere}
+.topbar-heading b{display:block;font-size:14px;line-height:1.35}
+.topbar-heading small{display:block;line-height:1.45;font-size:11px}
+.user-menu{flex:0 1 auto;min-width:0;gap:10px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+.user-menu .account-trigger{max-width:220px;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+.notification-menu{top:calc(100% + 8px);right:0;max-width:min(340px,calc(100vw - 32px))}
+.account-dropdown{width:180px;right:0}
+.sidebar{min-width:0;line-height:1.5}
+.sidebar h2,.sidebar>p,.sidebar-foot,.nav{overflow-wrap:anywhere}
+.sidebar>p{line-height:1.5;margin-bottom:22px}
+.nav{line-height:1.4;white-space:normal;min-height:40px}
+.sidebar-foot{line-height:1.6}
+.main,.content,.panel,.dashboard-grid>*,.recommend-card,.stat,.field{min-width:0}
+.page-banner h1,.page-banner p,.panel h2,.recommend-card h3,.best-card h3{overflow-wrap:anywhere;line-height:1.35}
+.page-banner p{margin-top:8px}
+.panel{overflow-wrap:break-word}
+.panel h2{margin-bottom:16px}
+.panel p{line-height:1.6}
+.panel .btn+.btn,.panel .btn+.upload,.panel .upload+.btn{margin-left:6px}
+.panel .btn,.panel .upload{line-height:1.4;max-width:100%}
+.stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.stat span{line-height:1.4;white-space:normal}
+.table-wrap{width:100%;max-width:100%;overflow-x:auto}
+.table-wrap table{line-height:1.45}
+.table-wrap td,.table-wrap th{padding:12px 10px;vertical-align:middle}
+.table-wrap td{overflow-wrap:break-word}
+.table-wrap td .btn{white-space:normal;margin:2px}
+.table-select{font:inherit;min-width:145px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink);padding:8px 10px;line-height:1.4}
+.partner-name{min-width:180px;max-width:240px}
+.partner-address{min-width:185px;max-width:260px}
+.table-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:125px}
+.table-actions .btn,.table-actions .btn+.btn{margin:0;white-space:nowrap}
+.partner-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.partner-toolbar-text{flex:1 1 320px;min-width:0}
+.partner-toolbar-text p{margin:0 0 6px}
+.partner-toolbar>.btn{flex-shrink:0}
+.partner-filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.filter-btn{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:13px;font-weight:600;line-height:1.4}
+.filter-btn.selected{background:var(--soft);border-color:var(--accent);color:var(--accent)}
+.filter-btn:focus-visible,.btn:focus-visible,.nav:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.filter-count{font-size:11px;font-variant-numeric:tabular-nums;opacity:.85}
+.partner-state.state-active{background:#dcfce7;color:#166534}
+.partner-state.state-archived{background:var(--line);color:var(--muted)}
+.empty-state{padding:16px;text-align:center;color:var(--muted)}
+.pagination{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}
+@media(max-width:1000px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.topbar{padding:12px 18px;gap:10px}.topbar .topbar-heading{flex-basis:180px}}
+@media(max-width:650px){.topbar{padding:10px 14px}.topbar .topbar-heading{flex-basis:calc(100% - 60px)}.user-menu{width:100%;justify-content:flex-end}.sidebar{padding:16px}.panel{padding:14px}.page-banner h1{font-size:23px}.pagination{justify-content:center}.partner-toolbar>.btn{width:auto}.dashboard-grid .stats{grid-template-columns:1fr}}
+@media(prefers-color-scheme:dark){.partner-state.state-active{background:#183526;color:#91e2b1}}

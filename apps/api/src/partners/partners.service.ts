@@ -27,14 +27,17 @@ export class PartnersService {
     }
   }
 
-  async list(page = 1) {
+  async list(page = 1, status: "active" | "archived" | "all" = "active", includeCounts = false) {
     const take = 50;
     const safePage = Math.max(1, page);
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.partner.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, skip: (safePage - 1) * take, take }),
+    const where = status === "all" ? {} : { isActive: status === "active" };
+    const [items, active, archived] = await this.prisma.$transaction([
+      this.prisma.partner.findMany({ where, orderBy: [{ name: "asc" }, { id: "asc" }], skip: (safePage - 1) * take, take }),
       this.prisma.partner.count({ where: { isActive: true } }),
+      this.prisma.partner.count({ where: { isActive: false } }),
     ]);
-    return { items, page: safePage, pageSize: take, total };
+    const total = status === "all" ? active + archived : status === "archived" ? archived : active;
+    return { items, page: safePage, pageSize: take, total, ...(includeCounts ? { counts: { active, archived, all: active + archived } } : {}) };
   }
 
   async get(id: string) {
@@ -111,6 +114,18 @@ export class PartnersService {
     await this.refreshClusters(actorId);
     await this.audit.record(actorId, "PARTNER_ARCHIVED", "partner", updated.id);
     return { id: updated.id, isActive: updated.isActive };
+  }
+
+  async restore(id: string, actorId: string) {
+    const partner = await this.prisma.partner.findUnique({ where: { id } });
+    if (!partner) throw new NotFoundException("Mitra tidak ditemukan");
+    if (partner.isActive) throw new BadRequestException("Mitra sudah aktif");
+    const changed = await this.prisma.partner.updateMany({ where: { id, isActive: false }, data: { isActive: true } });
+    if (changed.count !== 1) throw new BadRequestException("Status mitra telah berubah; muat ulang daftar");
+    await this.invalidateClusters();
+    await this.refreshClusters(actorId);
+    await this.audit.record(actorId, "PARTNER_RESTORED", "partner", id);
+    return { id, isActive: true, availability: partner.availability };
   }
 
   private async invalidateClusters() {

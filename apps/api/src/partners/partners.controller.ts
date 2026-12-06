@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query, Req, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Param, ParseIntPipe, Patch, Post, Query, Req, UseGuards } from "@nestjs/common";
 import { IsEnum, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
 import { DataVerification, PartnerAvailability, UserRole } from "@prisma/client";
 import { AuthGuard, type AuthenticatedRequest } from "../auth/auth.guard";
@@ -27,8 +27,11 @@ export class PartnersController {
 
   @Get()
   @Roles(UserRole.ADMIN, UserRole.MAHASISWA, UserRole.DPM)
-  list(@Query("page", new ParseIntPipe({ optional: true })) page = 1) {
-    return this.partners.list(page);
+  list(@Req() request: AuthenticatedRequest, @Query("page", new ParseIntPipe({ optional: true })) page = 1, @Query("status") status = "active") {
+    if (status !== "active" && status !== "archived" && status !== "all") throw new BadRequestException("Filter status mitra tidak valid");
+    const isAdmin = request.user!.role === UserRole.ADMIN;
+    if (status !== "active" && !isAdmin) throw new ForbiddenException("Arsip mitra hanya dapat dilihat Admin/Prodi");
+    return this.partners.list(page, status, isAdmin);
   }
 
   @Get(":id")
@@ -45,6 +48,12 @@ export class PartnersController {
   @Roles(UserRole.ADMIN)
   update(@Req() request: AuthenticatedRequest, @Param("id") id: string, @Body() body: PartnerDto) {
     return this.partners.update(id, body, request.user!.sub);
+  }
+
+  @Patch(":id/restore")
+  @Roles(UserRole.ADMIN)
+  restore(@Req() request: AuthenticatedRequest, @Param("id") id: string) {
+    return this.partners.restore(id, request.user!.sub);
   }
 
   @Delete(":id")
