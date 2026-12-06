@@ -38,6 +38,9 @@ services:
       BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL}
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD}
       BOOTSTRAP_ADMIN_NAME: ${BOOTSTRAP_ADMIN_NAME:-Administrator}
+      PRIVATE_UPLOAD_DIR: /app/private-uploads
+    volumes:
+      - private_docs:/app/private-uploads
     depends_on:
       mysql:
         condition: service_healthy

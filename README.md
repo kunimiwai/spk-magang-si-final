@@ -50,6 +50,14 @@ Persyaratan: Docker Desktop dengan Docker Compose.
 
 API tersedia pada **http://localhost:4000/api**; layanan clustering hanya tersedia di jaringan internal Docker. MySQL dipetakan ke port lokal **3307**. Proposal dan transkrip berada pada named volume **private_docs**, bukan folder publik web.
 
+## Seed simulasi opsional (lokal saja)
+
+Setelah menjalankan seed referensi dan admin, pada database kosong selain admin/kriteria:
+
+    docker compose run --rm -e ALLOW_DEMO_SEED=1 migrate npx tsx apps/api/prisma/seed-demo.ts
+
+Seed ini menyalin 31 mitra, 45 profil mahasiswa dan nilai, 3 DPM, serta 4 contoh pengajuan dari prototipe HTML terbaru. Dokumen contoh diberi label SIMULASI. Kata sandi demo acak dicetak satu kali, tidak sama dengan kata sandi HTML. Admin tetap memakai kredensial sebelumnya. Seed menolak database yang telah memiliki data operasional/demo; tidak menghapus atau menimpa data. Status semua mitra perlu konfirmasi dan verifikasi belum ada; skor, jarak, serta syarat nilai adalah estimasi. Jangan gunakan data ini untuk keputusan nyata. Setelah seed, jalankan K-Means dan SAW dari dashboard.
+
 ## Pengembangan lokal tanpa Docker
 
 - Node.js 22 dan npm 10.

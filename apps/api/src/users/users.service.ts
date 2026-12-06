@@ -231,13 +231,15 @@ export class UsersService {
   async studentSummary() {
     const profiles = await this.prisma.studentProfile.findMany({
       where: { user: { is: { isActive: true } } },
-      select: { interest: true },
+      select: { interest: true, entryYear: true },
     });
     const counts = new Map<string, number>();
     for (const profile of profiles) counts.set(profile.interest, (counts.get(profile.interest) ?? 0) + 1);
+    const years = [...new Set(profiles.map(p=>p.entryYear))].sort((a,b)=>a-b);
     return {
       total: profiles.length,
       byInterest: [...counts.entries()].map(([interest, count]) => ({ interest, count })),
+      byYear: years.map(year=>{const rows=profiles.filter(p=>p.entryYear===year);return {year,total:rows.length,byInterest:["DTA","PSI","SIA"].map(interest=>({interest,count:rows.filter(p=>p.interest===interest).length}))};}),
     };
   }
 

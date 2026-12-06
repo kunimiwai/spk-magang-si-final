@@ -66,3 +66,19 @@ describe("ApplicationsService guidance notes", () => {
     expect(prisma.guidanceNote.create).not.toHaveBeenCalled();
   });
 });
+
+
+describe("ApplicationsService document requirements", () => {
+  it("rejects declaring a proposal complete without a transcript", async () => {
+    const prisma = { application: { findUnique: jest.fn().mockResolvedValue({ status: ApplicationStatus.MENUNGGU_PEMERIKSAAN, proposalPath: "proposal.pdf", student: { studentProfile: { transcriptPath: null } } }), updateMany: jest.fn() } };
+    const service = new ApplicationsService(prisma as any, {} as any, {} as any);
+    await expect(service.review("app", ApplicationStatus.LENGKAP, "admin")).rejects.toThrow("Transkrip wajib");
+    expect(prisma.application.updateMany).not.toHaveBeenCalled();
+  });
+  it("rejects forwarding without a transcript even for a previously complete application", async () => {
+    const prisma = { application: { findUnique: jest.fn().mockResolvedValue({ status: ApplicationStatus.LENGKAP, proposalPath: "proposal.pdf", student: { studentProfile: { transcriptPath: null } } }), updateMany: jest.fn() } };
+    const service = new ApplicationsService(prisma as any, {} as any, {} as any);
+    await expect(service.forward("app", "admin")).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.application.updateMany).not.toHaveBeenCalled();
+  });
+});

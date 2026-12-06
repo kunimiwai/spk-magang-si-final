@@ -141,7 +141,7 @@ def cluster(request: ClusterRequest) -> dict[str, Any]:
     if selected_centers is None:
         raise ValueError("Requested cluster count is outside the evaluable range")
 
-    semantic = label_clusters(selected_centers)
+    semantic = label_clusters(selected_centers * scales + means)
     return {
         "status": "ok",
         "algorithm": "KMeans",
