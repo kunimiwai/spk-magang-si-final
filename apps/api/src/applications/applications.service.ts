@@ -34,6 +34,7 @@ export class ApplicationsService {
         where: { studentId: user.sub, status: { in: ACTIVE_STATUSES } },
       });
       if (active) throw new BadRequestException("Masih terdapat pengajuan aktif yang sedang diproses");
+      if (await tx.application.findFirst({where:{studentId:user.sub,partnerId,status:ApplicationStatus.DITOLAK}})) throw new BadRequestException("Mitra ini sudah menolak pengajuanmu. Pilih mitra lain.");
       return tx.application.create({
         data: { studentId: user.sub, partnerId, interestSnapshot: student.interest },
       });
@@ -60,6 +61,18 @@ export class ApplicationsService {
       },
       orderBy: { createdAt: "desc" },
     });
+  }
+
+  async resubmit(user: AuthPrincipal, id: string) {
+    const current = await this.prisma.application.findUnique({where:{id},include:{student:{select:{studentProfile:{select:{transcriptPath:true}}}}}});
+    if (!current) throw new NotFoundException("Pengajuan tidak ditemukan");
+    if (current.studentId !== user.sub || user.role !== UserRole.MAHASISWA) throw new ForbiddenException();
+    if (current.status !== ApplicationStatus.PERLU_PERBAIKAN || !current.proposalPath || !current.student.studentProfile?.transcriptPath) throw new BadRequestException("Kirim ulang hanya untuk berkas yang dikembalikan dan sudah memiliki transkrip serta proposal");
+    const changed = await this.prisma.application.updateMany({where:{id,studentId:user.sub,status:ApplicationStatus.PERLU_PERBAIKAN,proposalPath:{not:null},student:{is:{studentProfile:{is:{transcriptPath:{not:null}}}}}},data:{status:ApplicationStatus.MENUNGGU_PEMERIKSAAN,partnerDecisionNote:null}});
+    if (changed.count !== 1) throw new BadRequestException("Pengajuan berubah, muat ulang data");
+    await this.notifications.notifyRole(UserRole.ADMIN,"Mahasiswa mengirim ulang berkas pengajuan untuk diperiksa.","applications");
+    await this.audit.record(user.sub,"APPLICATION_RESUBMITTED","application",id);
+    return this.prisma.application.findUniqueOrThrow({where:{id}});
   }
 
   async review(id: string, status: ApplicationStatus, actorId: string, note?: string) {

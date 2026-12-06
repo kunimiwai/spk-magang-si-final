@@ -42,22 +42,28 @@ export class ProposalStorageService {
     await mkdir(root, { recursive: true, mode: 0o700 });
     await chmod(root, 0o700);
     await writeFile(join(root, key), file.buffer, { flag: "wx", mode: 0o600 });
+    let committed = false;
     try {
       const updated = await this.prisma.application.updateMany({
         where: {
           id: applicationId,
           studentId: user.sub,
+          proposalPath: application.proposalPath,
           status: { in: [ApplicationStatus.MENUNGGU_PEMERIKSAAN, ApplicationStatus.PERLU_PERBAIKAN] },
         },
         data: { proposalPath: key },
       });
       if (updated.count !== 1) throw new BadRequestException("Status pengajuan berubah; proposal tidak dapat diperbarui");
+      committed = true;
       if (application.proposalPath && /^proposal-[a-f0-9-]+\.(pdf|docx)$/.test(application.proposalPath)) {
         await unlink(join(root, application.proposalPath)).catch(() => undefined);
       }
+      const profile=await this.prisma.studentProfile.findUnique({where:{userId:user.sub}});
+      const admins=await this.prisma.user.findMany({where:{role:UserRole.ADMIN,isActive:true},select:{id:true}});
+      if(admins.length)await this.prisma.notification.createMany({data:admins.map(a=>({userId:a.id,message:profile?.transcriptPath?"Transkrip dan proposal telah diunggah. "+(application.status===ApplicationStatus.PERLU_PERBAIKAN?"Menunggu kirim ulang.":"Berkas siap diperiksa."):"Proposal baru diunggah. Transkrip belum tersedia.",target:"applications"}))});
       return this.prisma.application.findUnique({ where: { id: applicationId } });
     } catch (error) {
-      await unlink(join(root, key)).catch(() => undefined);
+      if (!committed) await unlink(join(root, key)).catch(() => undefined);
       throw error;
     }
   }

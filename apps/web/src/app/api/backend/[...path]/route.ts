@@ -15,7 +15,7 @@ async function proxyRequest(request: NextRequest) {
   const body = method === "GET" || method === "HEAD" ? undefined : await request.arrayBuffer();
   let upstream: Response;
   try {
-    upstream = await fetch(base + "/" + path, { method, headers, body, cache: "no-store", signal: AbortSignal.timeout(30000) });
+    upstream = await fetch(base + "/" + path + request.nextUrl.search, { method, headers, body, cache: "no-store", signal: AbortSignal.timeout(30000) });
   } catch {
     return NextResponse.json({ message: "API belum dapat dijangkau" }, { status: 502 });
   }

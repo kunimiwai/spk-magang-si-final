@@ -3,7 +3,7 @@ import { createReadStream } from "node:fs";
 import { chmod, mkdir, unlink, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { extname, join, resolve } from "node:path";
-import { UserRole } from "@prisma/client";
+import { ApplicationStatus, UserRole } from "@prisma/client";
 import type { AuthPrincipal } from "../auth/auth.types";
 import { PrismaService } from "../prisma/prisma.service";
 
@@ -31,26 +31,32 @@ export class TranscriptStorageService {
     if (!valid) throw new BadRequestException("Isi berkas tidak sesuai dengan tipe file");
     const profile = await this.prisma.studentProfile.findUnique({ where: { userId: user.sub } });
     if (!profile) throw new NotFoundException("Profil mahasiswa tidak ditemukan");
+    const lockedStatuses = [ApplicationStatus.LENGKAP, ApplicationStatus.DITERUSKAN, ApplicationStatus.DITERIMA];
+    if (await this.prisma.application.findFirst({where:{studentId:user.sub,status:{in:lockedStatuses}}})) throw new BadRequestException("Transkrip terkunci karena berkas sudah lengkap atau diteruskan");
     const key = "transcript-" + randomUUID() + MIME_EXT[file.mimetype];
     const root = this.root();
     await mkdir(root, { recursive: true, mode: 0o700 });
     await chmod(root, 0o700);
     await writeFile(join(root, key), bytes, { flag: "wx", mode: 0o600 });
+    let committed = false;
     try {
       const updated = await this.prisma.studentProfile.updateMany({
-        where: { userId: user.sub, transcriptPath: profile.transcriptPath },
+        where: { userId: user.sub, transcriptPath: profile.transcriptPath, user: {is:{applications:{none:{status:{in:lockedStatuses}}}}} },
         data: { transcriptPath: key },
       });
-      if (updated.count !== 1) throw new BadRequestException("Transkrip berubah; silakan unggah kembali");
+      if (updated.count !== 1) throw new BadRequestException("Transkrip atau status pengajuan berubah; silakan muat ulang");
+      committed = true;
       if (profile.transcriptPath && /^transcript-[a-f0-9-]+\.(pdf|jpg|png)$/.test(profile.transcriptPath)) {
         await unlink(join(root, profile.transcriptPath)).catch(() => undefined);
       }
+      const pending = await this.prisma.application.findFirst({where:{studentId:user.sub,proposalPath:{not:null},status:ApplicationStatus.MENUNGGU_PEMERIKSAAN}});
+      if (pending) {const admins=await this.prisma.user.findMany({where:{role:UserRole.ADMIN,isActive:true},select:{id:true}});if(admins.length)await this.prisma.notification.createMany({data:admins.map(a=>({userId:a.id,message:"Transkrip dan proposal telah diunggah. Berkas siap diperiksa.",target:"applications"}))});}
       return this.prisma.studentProfile.findUnique({
         where: { userId: user.sub },
         select: { id: true, nim: true, transcriptPath: true },
       });
     } catch (error) {
-      await unlink(join(root, key)).catch(() => undefined);
+      if (!committed) await unlink(join(root, key)).catch(() => undefined);
       throw error;
     }
   }

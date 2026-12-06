@@ -12,7 +12,7 @@ export class RecommendationsService {
   async forAllStudents() {
     const profiles = await this.prisma.studentProfile.findMany({
       where: { user: { is: { isActive: true } } },
-      select: { userId: true, nim: true, interest: true, relevantGrades: true, updatedAt: true },
+      select: { userId: true, nim: true, interest: true, entryYear:true, user:{select:{name:true}}, relevantGrades: true, updatedAt: true },
       orderBy: { nim: "asc" },
     });
     const graded = profiles.filter(profile =>
@@ -21,11 +21,12 @@ export class RecommendationsService {
       !Array.isArray(profile.relevantGrades) &&
       Object.keys(profile.relevantGrades as Record<string, unknown>).length > 0,
     );
-    const results: { nim: string; interest: string; result: Awaited<ReturnType<RecommendationsService["forStudent"]>> }[] = [];
+    const results: { nim: string; interest: string; name:string; entryYear:number; updatedAt:Date; result: Awaited<ReturnType<RecommendationsService["forStudent"]>> }[] = [];
     // Keep database and clustering work bounded when processing an entire cohort.
     for (let offset = 0; offset < graded.length; offset += 10) {
       const batch = await Promise.all(graded.slice(offset, offset + 10).map(async profile => ({
         nim: profile.nim,
+        name:profile.user.name, entryYear:profile.entryYear,
         interest: profile.interest,
         updatedAt: profile.updatedAt,
         result: await this.forStudent(profile.userId),
@@ -33,6 +34,27 @@ export class RecommendationsService {
       results.push(...batch);
     }
     return { total: results.length, results };
+  }
+
+  // Restore stored results without generating another calculation or mixing historical weights.
+  async latestAll() {
+    const profiles = await this.prisma.studentProfile.findMany({where:{user:{is:{isActive:true}}},select:{userId:true,nim:true,interest:true,entryYear:true,updatedAt:true,user:{select:{name:true}}}});
+    const latestWeight=await this.prisma.weightVersion.findFirst({orderBy:{version:"desc"},select:{id:true}});
+    const results=await Promise.all(profiles.map(async p=>{
+      const run=await this.prisma.recommendationRun.findFirst({where:{studentId:p.userId},orderBy:[{createdAt:"desc"},{id:"desc"}],include:{results:{orderBy:{rank:"asc"},include:{partner:{select:{name:true,category:true,address:true,updatedAt:true}}}}}});
+      if(!run)return null;
+      const snapshot=run.inputSnapshot as any;
+      const alternatives=Array.isArray(snapshot.alternatives)?snapshot.alternatives:[];
+      const labels= snapshot.clusterRunId ? await this.prisma.clusterResult.findMany({where:{runId:snapshot.clusterRunId}}):[];
+      const items=run.results.map(row=>{
+        const a=alternatives.find((x:any)=>x.id===row.partnerId)||{};
+        const e=(row.explanation??{}) as any;
+        return {id:row.partnerId,rank:row.rank,score:Number(row.score),normalized:e.normalized??{},weighted:e.weighted??{},partner:{...a,id:row.partnerId,name:a.name??row.partner.name,category:row.partner.category,address:row.partner.address},clusterLabel:labels.find(l=>l.partnerId===row.partnerId)?.clusterLabel??null};
+      });
+      return {nim:p.nim,name:p.user.name,entryYear:p.entryYear,interest:snapshot.interest??p.interest,updatedAt:run.createdAt,stale:p.updatedAt>run.createdAt||run.weightVersionId!==(latestWeight?.id??null)||run.results.some(r=>r.partner.updatedAt>run.createdAt),result:{runId:run.id,relevantGrade:snapshot.relevantGrade,criteria:snapshot.criteria??[],items,sensitivity:[]}};
+    }));
+    const available=results.filter(r=>r!==null);
+    return {total:available.length,results:available};
   }
 
   async forStudent(userId: string) {
@@ -172,11 +194,12 @@ export class RecommendationsService {
         return {
           factor,
           topPartnerId: result[0]?.id ?? null,
+          topPartnerName: eligible.find(p=>p.id===result[0]?.id)?.name??null,
           matchesBase: result[0]?.id === ranked[0]?.id,
         };
       });
       return { criterion: criterion.code, scenarios };
     });
-    return { runId: run.id, relevantGrade, interest: student.interest, items, sensitivity };
+    return { runId: run.id, relevantGrade, interest: student.interest, items, sensitivity, criteria };
   }
 }
