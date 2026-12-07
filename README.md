@@ -58,6 +58,16 @@ Setelah menjalankan seed referensi dan admin, pada database kosong selain admin/
 
 Seed ini menyalin 31 mitra, 45 profil mahasiswa dan nilai, 3 DPM, serta 4 contoh pengajuan dari prototipe HTML terbaru. Dokumen contoh diberi label SIMULASI. Kata sandi demo acak dicetak satu kali, tidak sama dengan kata sandi HTML. Admin tetap memakai kredensial sebelumnya. Seed menolak database yang telah memiliki data operasional/demo; tidak menghapus atau menimpa data. Status semua mitra perlu konfirmasi dan verifikasi belum ada; skor, jarak, serta syarat nilai adalah estimasi. Jangan gunakan data ini untuk keputusan nyata. Setelah seed, jalankan K-Means dan SAW dari dashboard.
 
+### Tambahan 350 mahasiswa simulasi (opsional)
+
+Setelah seed demo awal berhasil, tambahkan 175 mahasiswa angkatan 2023 dan 175 angkatan 2024. Nama, NIM, nilai, dan email merupakan data fiktif; email menggunakan nama dengan domain `@spk.test`. Password masing-masing adalah NIM, disimpan sebagai hash scrypt. Ini **hanya untuk demo lokal**, bukan akun nyata atau deployment publik. Web Docker diikat ke 127.0.0.1 agar tidak diakses dari jaringan lain.
+
+    docker compose -p spk-magang-demo up -d web
+    docker compose -p spk-magang-demo build migrate
+    docker compose -p spk-magang-demo run --rm --no-deps -e ALLOW_DEMO_SEED=1 migrate npx tsx apps/api/prisma/seed-demo-students.ts
+
+Gunakan nama project Compose yang sama dengan database demo sebelumnya (contoh di atas: spk-magang-demo). Script menolak database tanpa penanda seed demo awal, konflik NIM/email, dan pengulangan batch. Insert akun serta profil berlangsung dalam satu transaksi, tanpa mengubah data lama atau dokumen. Jika 45 mahasiswa awal masih ada, hasil akhirnya 395 mahasiswa. Akun lama tetap menggunakan kredensial sebelumnya. Jalankan SAW bagi mahasiswa tambahan sesuai kebutuhan; K-Means mitra tidak berubah.
+
 ## Pengembangan lokal tanpa Docker
 
 - Node.js 22 dan npm 10.
