@@ -58,15 +58,19 @@ Setelah menjalankan seed referensi dan admin, pada database kosong selain admin/
 
 Seed ini menyalin 31 mitra, 45 profil mahasiswa dan nilai, 3 DPM, serta 4 contoh pengajuan dari prototipe HTML terbaru. Dokumen contoh diberi label SIMULASI. Kata sandi demo acak dicetak satu kali, tidak sama dengan kata sandi HTML. Admin tetap memakai kredensial sebelumnya. Seed menolak database yang telah memiliki data operasional/demo; tidak menghapus atau menimpa data. Status semua mitra perlu konfirmasi dan verifikasi belum ada; skor, jarak, serta syarat nilai adalah estimasi. Jangan gunakan data ini untuk keputusan nyata. Setelah seed, jalankan K-Means dan SAW dari dashboard.
 
-### Tambahan 350 mahasiswa simulasi (opsional)
+### Penggantian mahasiswa simulasi menjadi 350 akun (opsional, destruktif)
 
-Setelah seed demo awal berhasil, tambahkan 175 mahasiswa angkatan 2023 dan 175 angkatan 2024. Nama, NIM, nilai, dan email merupakan data fiktif; email menggunakan nama dengan domain `@spk.test`. Password masing-masing adalah NIM, disimpan sebagai hash scrypt. Ini **hanya untuk demo lokal**, bukan akun nyata atau deployment publik. Web Docker diikat ke 127.0.0.1 agar tidak diakses dari jaringan lain.
+Khusus database demo lokal setelah seed demo awal. Mengganti 45 mahasiswa fixture lama dengan 175 mahasiswa angkatan 2023 dan 175 angkatan 2024. Jika batch tambahan 350 sudah pernah dijalankan, batch tersebut dipertahankan dan hanya 45 mahasiswa lama dihapus. Nama, NIM, nilai, dan email merupakan data fiktif; email menggunakan nama dengan domain `@spk.test`. Password masing-masing adalah NIM, disimpan sebagai hash scrypt. Jangan gunakan pada data operasional atau deployment publik.
 
-    docker compose -p spk-magang-demo up -d web
+**Backup database dan volume dokumen terlebih dahulu.** Penghapusan akun lama juga menghapus profil, pengajuan, catatan bimbingan terkait, hasil SAW dan notifikasi milik akun lama. File dokumen privat tetap berada di volume tetapi tidak lagi terhubung ke akun lama. Admin, DPM, mitra, kriteria, bobot, klaster, audit log dan volume tetap dipertahankan. Notifikasi lama milik admin/DPM mungkin masih ada. Hentikan web dan API selama penggantian untuk menghindari perubahan bersamaan.
+
+    docker compose -p spk-magang-demo stop web api
+    docker compose -p spk-magang-demo up -d mysql
     docker compose -p spk-magang-demo build migrate
-    docker compose -p spk-magang-demo run --rm --no-deps -e ALLOW_DEMO_SEED=1 migrate npx tsx apps/api/prisma/seed-demo-students.ts
+    docker compose -p spk-magang-demo run --rm --no-deps -e ALLOW_DEMO_SEED=1 -e REPLACE_DEMO_STUDENTS=1 migrate npx tsx apps/api/prisma/seed-demo-students.ts
+    docker compose -p spk-magang-demo up -d
 
-Gunakan nama project Compose yang sama dengan database demo sebelumnya (contoh di atas: spk-magang-demo). Script menolak database tanpa penanda seed demo awal, konflik NIM/email, dan pengulangan batch. Insert akun serta profil berlangsung dalam satu transaksi, tanpa mengubah data lama atau dokumen. Jika 45 mahasiswa awal masih ada, hasil akhirnya 395 mahasiswa. Akun lama tetap menggunakan kredensial sebelumnya. Jalankan SAW bagi mahasiswa tambahan sesuai kebutuhan; K-Means mitra tidak berubah.
+Gunakan nama project Compose yang sama dengan database sebelumnya. Jalankan baris terakhir setelah seed sukses. Script memeriksa identitas fixture, jumlah akun, penanda seed, dan konflik; menolak data di luar fixture dan melakukan seluruh penggantian dalam satu transaksi. Tidak ada reset volume. Setelah berhasil, hasil akhir 350 mahasiswa. Jalankan SAW untuk mahasiswa baru sesuai kebutuhan.
 
 ## Pengembangan lokal tanpa Docker
 
