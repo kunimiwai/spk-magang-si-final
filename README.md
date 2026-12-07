@@ -60,7 +60,7 @@ Seed ini menyalin 31 mitra, 45 profil mahasiswa dan nilai, 3 DPM, serta 4 contoh
 
 ### Reset seluruh mahasiswa demo menjadi 400 akun baru (opsional, destruktif)
 
-Untuk database demo lokal yang sudah menjalankan seed demo awal. Menghapus semua akun mahasiswa demo lama, baik batch 45, 350, 395 maupun jumlah lain, kemudian membuat 400 akun baru (200 angkatan 2023 dan 200 angkatan 2024). Nama, nilai dan NIM fiktif, email nama masing-masing @spk.test, password NIM masing-masing disimpan sebagai hash scrypt. Jangan gunakan pada data operasional atau deployment publik.
+Untuk database demo lokal yang sudah menjalankan seed demo awal. Menghapus semua akun mahasiswa demo lama, baik batch 45, 350, 395 maupun jumlah lain, kemudian membuat 400 akun baru (200 angkatan 2023 dan 200 angkatan 2024). Nama fiktif tetap 400 identitas unik dengan variasi 1–4 kata (16 satu kata, 204 dua kata, 152 tiga kata, 28 empat kata), diacak antarangkatan. Email menggunakan semua kata nama dipisahkan titik, domain @spk.test. NIM baru memakai rentang akhiran 3001–3200; password NIM masing-masing disimpan sebagai hash scrypt. Versi ini dapat mengganti batch 400 versi sebelumnya. Jangan gunakan pada data operasional atau deployment publik.
 
 Backup database dan volume dokumen terlebih dahulu. Pengajuan, catatan bimbingan terkait, profil, hasil SAW dan notifikasi mahasiswa lama ikut dihapus. File dokumen privat tetap berada di volume tanpa referensi lama; notifikasi admin/DPM lama mungkin masih tersisa. Admin, DPM, mitra, kriteria, bobot, hasil K-Means, audit log dan volume dipertahankan.
 
