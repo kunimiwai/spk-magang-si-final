@@ -27,11 +27,12 @@ export class PartnersController {
 
   @Get()
   @Roles(UserRole.ADMIN, UserRole.MAHASISWA, UserRole.DPM)
-  list(@Req() request: AuthenticatedRequest, @Query("page", new ParseIntPipe({ optional: true })) page = 1, @Query("status") status = "active") {
+  list(@Req() request: AuthenticatedRequest, @Query("page", new ParseIntPipe({ optional: true })) page = 1, @Query("status") status = "active", @Query("search") search = "") {
     if (status !== "active" && status !== "archived" && status !== "all") throw new BadRequestException("Filter status mitra tidak valid");
     const isAdmin = request.user!.role === UserRole.ADMIN;
     if (status !== "active" && !isAdmin) throw new ForbiddenException("Arsip mitra hanya dapat dilihat Admin/Prodi");
-    return this.partners.list(page, status, isAdmin);
+    if (typeof search !== "string") throw new BadRequestException("Pencarian mitra tidak valid");
+    return this.partners.list(page, status, isAdmin, search);
   }
 
   @Get(":id")

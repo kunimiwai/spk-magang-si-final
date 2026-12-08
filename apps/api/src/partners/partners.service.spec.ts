@@ -37,6 +37,16 @@ describe("Partner archive management", () => {
     expect(active.total).toBe(30);
     expect(active.counts).toBeUndefined();
   });
+  it("searches all matching records before pagination, keeping global archive counts", async () => {
+    const {service,prisma}=setup();
+    prisma.partner.count.mockResolvedValueOnce(30).mockResolvedValueOnce(1).mockResolvedValueOnce(4);
+    const result=await service.list(2,"active",true,"  Bank ");
+    const where={isActive:true,AND:[{OR:[{name:{contains:"Bank"}},{category:{contains:"Bank"}},{address:{contains:"Bank"}}]}]};
+    expect(prisma.partner.findMany).toHaveBeenCalledWith(expect.objectContaining({where,skip:50,take:50}));
+    expect(prisma.partner.count).toHaveBeenLastCalledWith({where});
+    expect(result.total).toBe(4);
+    expect(result.counts).toEqual({active:30,archived:1,all:31});
+  });
   it("restores the same partner ID, leaves availability unchanged and refreshes clusters",async()=>{
     const {service,prisma,clustering,audit}=setup();
     await expect(service.restore("archived","admin")).resolves.toEqual({id:"archived",isActive:true,availability:"PERLU_KONFIRMASI"});

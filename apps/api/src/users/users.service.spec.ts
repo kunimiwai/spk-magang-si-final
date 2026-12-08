@@ -61,3 +61,21 @@ describe("student spreadsheet import", () => {
     await expect(users.importStudents(file, "admin-1")).rejects.toThrow("Format berkas harus XLSX, XLS, atau CSV");
   });
 });
+
+describe("admin student list filters", () => {
+  it("combines search, cohort and missing transcript before pagination", async () => {
+    const prisma = { studentProfile: { findMany: jest.fn().mockResolvedValue([]), count: jest.fn().mockResolvedValue(7) }, $transaction: jest.fn((ops: any[]) => Promise.all(ops)) };
+    const service = new UsersService(prisma as any, {} as any);
+    const result = await service.listStudents(2, 2024, "  Ayu  ", "missing");
+    const where = prisma.studentProfile.findMany.mock.calls[0][0].where;
+    expect(where).toEqual({ user: { is: { isActive: true } }, entryYear: 2024, AND: [
+      { OR: [{ nim: { contains: "Ayu" } }, { interest: { contains: "Ayu" } }, { user: { is: { name: { contains: "Ayu" } } } }, { user: { is: { email: { contains: "Ayu" } } } }] },
+      { OR: [{ transcriptPath: null }, { transcriptPath: "" }] },
+    ] });
+    expect(prisma.studentProfile.findMany).toHaveBeenCalledWith(expect.objectContaining({ skip: 20, take: 20 }));
+    expect(prisma.studentProfile.count).toHaveBeenCalledWith({ where });
+    expect(result.total).toBe(7);
+    await service.listStudents(1, undefined, "", "uploaded");
+    expect(prisma.studentProfile.count).toHaveBeenLastCalledWith({ where: { user: { is: { isActive: true } }, AND: [{ transcriptPath: { not: null }, NOT: { transcriptPath: "" } }] } });
+  });
+});

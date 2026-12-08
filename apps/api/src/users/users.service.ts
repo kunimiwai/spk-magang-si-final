@@ -249,11 +249,22 @@ export class UsersService {
     };
   }
 
-  async listStudents(page = 1, year?: number) {
+  async listStudents(page = 1, year?: number, search = "", transcript: "all" | "uploaded" | "missing" = "all") {
     const take = 20;
     const safePage = Math.max(1, page);
     const skip = (safePage - 1) * take;
-    const where:Prisma.StudentProfileWhereInput={user:{is:{isActive:true}},...(year?{entryYear:year}:{})};
+    const q = search.trim().slice(0, 190);
+    const filters: Prisma.StudentProfileWhereInput[] = q ? q.split(/\s+/).map(term => ({ OR: [
+      { nim: { contains: term } }, { interest: { contains: term } },
+      { user: { is: { name: { contains: term } } } },
+      { user: { is: { email: { contains: term } } } },
+    ] })) : [];
+    if (transcript === "uploaded") filters.push({ transcriptPath: { not: null }, NOT: { transcriptPath: "" } });
+    if (transcript === "missing") filters.push({ OR: [{ transcriptPath: null }, { transcriptPath: "" }] });
+    const where: Prisma.StudentProfileWhereInput = {
+      user: { is: { isActive: true } }, ...(year ? { entryYear: year } : {}),
+      ...(filters.length ? { AND: filters } : {}),
+    };
     const [items, total] = await this.prisma.$transaction([
       this.prisma.studentProfile.findMany({
         where,

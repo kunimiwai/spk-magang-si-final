@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
 import { ClusteringService } from "../algorithms/clustering.service";
@@ -27,16 +28,18 @@ export class PartnersService {
     }
   }
 
-  async list(page = 1, status: "active" | "archived" | "all" = "active", includeCounts = false) {
+  async list(page = 1, status: "active" | "archived" | "all" = "active", includeCounts = false, search = "") {
     const take = 50;
     const safePage = Math.max(1, page);
-    const where = status === "all" ? {} : { isActive: status === "active" };
-    const [items, active, archived] = await this.prisma.$transaction([
+    const q = search.trim().slice(0, 190);
+    const where: Prisma.PartnerWhereInput = { ...(status === "all" ? {} : { isActive: status === "active" }), ...(q ? { AND: q.split(/\s+/).map(term => ({ OR: [{ name: { contains: term } }, { category: { contains: term } }, { address: { contains: term } }] })) } : {}) };
+    const [items, active, archived, matched] = await this.prisma.$transaction([
       this.prisma.partner.findMany({ where, orderBy: [{ name: "asc" }, { id: "asc" }], skip: (safePage - 1) * take, take }),
       this.prisma.partner.count({ where: { isActive: true } }),
       this.prisma.partner.count({ where: { isActive: false } }),
+      this.prisma.partner.count({ where }),
     ]);
-    const total = status === "all" ? active + archived : status === "archived" ? archived : active;
+    const total = q ? matched : status === "all" ? active + archived : status === "archived" ? archived : active;
     return { items, page: safePage, pageSize: take, total, ...(includeCounts ? { counts: { active, archived, all: active + archived } } : {}) };
   }
 

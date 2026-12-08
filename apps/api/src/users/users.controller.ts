@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query, Req, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query, Req, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
 import { IsEmail, IsEnum, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from "class-validator";
 import { UserRole } from "@prisma/client";
 import { FileInterceptor } from "@nestjs/platform-express";
@@ -70,8 +70,9 @@ export class UsersController {
 
   @Get("students")
   @Roles(UserRole.ADMIN)
-  listStudents(@Query("page", new ParseIntPipe({ optional: true })) page = 1, @Query("year", new ParseIntPipe({ optional: true })) year?: number) {
-    return this.users.listStudents(page,year);
+  listStudents(@Query("page", new ParseIntPipe({ optional: true })) page = 1, @Query("year", new ParseIntPipe({ optional: true })) year?: number, @Query("search") search = "", @Query("transcript") transcript = "all") {
+    if (typeof search !== "string" || !["all", "uploaded", "missing"].includes(transcript)) throw new BadRequestException("Filter mahasiswa tidak valid");
+    return this.users.listStudents(page, year, search, transcript as "all" | "uploaded" | "missing");
   }
 
   @Get("students/summary")

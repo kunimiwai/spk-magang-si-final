@@ -96,3 +96,40 @@ td,th{border-color:var(--line)}
 @media(max-width:1000px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.topbar{padding:12px 18px;gap:10px}.topbar .topbar-heading{flex-basis:180px}}
 @media(max-width:650px){.topbar{padding:10px 14px}.topbar .topbar-heading{flex-basis:calc(100% - 60px)}.user-menu{width:100%;justify-content:flex-end}.sidebar{padding:16px}.panel{padding:14px}.page-banner h1{font-size:23px}.pagination{justify-content:center}.partner-toolbar>.btn{width:auto}.dashboard-grid .stats{grid-template-columns:1fr}}
 @media(prefers-color-scheme:dark){.partner-state.state-active{background:#183526;color:#91e2b1}}
+
+/* Admin search controls and student profile actions */
+.list-toolbar{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:8px}
+.search-bar{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;margin:0 0 12px;max-width:660px}
+.list-toolbar .search-bar{flex:1 1 350px;margin:0;max-width:660px}
+.search-bar .field{flex:1 1 200px;margin:0;min-width:0}
+.search-input{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--card);color:var(--muted);min-height:40px}
+.search-input svg{flex-shrink:0}
+.search-input input{border:0!important;outline:none;background:transparent!important;padding:9px 8px;min-width:0;width:100%}
+.search-input:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.search-bar .btn,.list-toolbar select{min-height:40px;margin:0!important}
+.transcript-filter{flex:0 1 250px;margin:0;min-width:180px}
+.search-result{margin:6px 0 12px}
+.transcript-state{display:inline-flex;align-items:center;white-space:normal;border-radius:6px;padding:5px 9px;font-size:11px;font-weight:600;line-height:1.4;margin-bottom:4px}
+.transcript-state.uploaded{background:#e8f8ef;color:#166534}
+.transcript-state.missing{background:#fff4d6;color:#8a5a00}
+.student-profile-form{gap:12px 16px}
+.student-profile-form .field{margin:0}
+.student-profile-form>p{margin:0}
+.student-identity{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:16px;background:var(--bg);border:1px solid var(--line);border-radius:10px;margin-bottom:6px}
+.student-identity>div{display:flex;flex-direction:column;gap:4px;min-width:0;overflow-wrap:anywhere}
+.student-identity strong{font-size:14px;line-height:1.5}
+.student-grade-summary{grid-column:1/-1;margin:0;border-top:1px solid var(--line);padding-top:12px;font-size:13px}
+.student-section-heading{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}
+.student-save-actions,.student-transcript-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.student-save-actions{padding-top:6px}
+.student-save-actions .btn,.student-transcript-actions .btn,.student-transcript-actions .upload{margin:0!important;min-height:40px;display:inline-flex;align-items:center;justify-content:center;text-align:center;font-size:13px;padding:9px 14px}
+.student-transcript{border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--card);min-width:0}
+.student-transcript-head{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.student-transcript h3{font-size:14px;margin:0 0 4px}
+.student-transcript p{margin:0}
+.student-transcript-actions+p{margin-top:10px}
+.upload-disabled{opacity:.55;cursor:not-allowed}
+.upload-disabled input{cursor:not-allowed}
+.student-transcript .upload:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:650px){.student-identity{grid-template-columns:repeat(2,minmax(0,1fr))}.student-identity>div:first-child{grid-column:1/-1}.student-transcript{padding:12px}.transcript-filter{flex:1 1 100%}.search-bar{width:100%}.student-save-actions,.student-transcript-actions{align-items:stretch}.student-save-actions .btn,.student-transcript-actions .btn,.student-transcript-actions .upload{flex:1 1 140px}}
+@media(prefers-color-scheme:dark){.transcript-state.uploaded{background:#183526;color:#91e2b1}.transcript-state.missing{background:#3a2f12;color:#ffd37a}}
