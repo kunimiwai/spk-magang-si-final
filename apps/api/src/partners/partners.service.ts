@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../audit/audit.service";
 import { ClusteringService } from "../algorithms/clustering.service";
@@ -27,14 +28,19 @@ export class PartnersService {
     }
   }
 
-  async list(page = 1) {
+  async list(page = 1, status: "active" | "archived" | "all" = "active", includeCounts = false, search = "") {
     const take = 50;
     const safePage = Math.max(1, page);
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.partner.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, skip: (safePage - 1) * take, take }),
+    const q = search.trim().slice(0, 190);
+    const where: Prisma.PartnerWhereInput = { ...(status === "all" ? {} : { isActive: status === "active" }), ...(q ? { AND: q.split(/\s+/).map(term => ({ OR: [{ name: { contains: term } }, { category: { contains: term } }, { address: { contains: term } }] })) } : {}) };
+    const [items, active, archived, matched] = await this.prisma.$transaction([
+      this.prisma.partner.findMany({ where, orderBy: [{ name: "asc" }, { id: "asc" }], skip: (safePage - 1) * take, take }),
       this.prisma.partner.count({ where: { isActive: true } }),
+      this.prisma.partner.count({ where: { isActive: false } }),
+      this.prisma.partner.count({ where }),
     ]);
-    return { items, page: safePage, pageSize: take, total };
+    const total = q ? matched : status === "all" ? active + archived : status === "archived" ? archived : active;
+    return { items, page: safePage, pageSize: take, total, ...(includeCounts ? { counts: { active, archived, all: active + archived } } : {}) };
   }
 
   async get(id: string) {
@@ -111,6 +117,18 @@ export class PartnersService {
     await this.refreshClusters(actorId);
     await this.audit.record(actorId, "PARTNER_ARCHIVED", "partner", updated.id);
     return { id: updated.id, isActive: updated.isActive };
+  }
+
+  async restore(id: string, actorId: string) {
+    const partner = await this.prisma.partner.findUnique({ where: { id } });
+    if (!partner) throw new NotFoundException("Mitra tidak ditemukan");
+    if (partner.isActive) throw new BadRequestException("Mitra sudah aktif");
+    const changed = await this.prisma.partner.updateMany({ where: { id, isActive: false }, data: { isActive: true } });
+    if (changed.count !== 1) throw new BadRequestException("Status mitra telah berubah; muat ulang daftar");
+    await this.invalidateClusters();
+    await this.refreshClusters(actorId);
+    await this.audit.record(actorId, "PARTNER_RESTORED", "partner", id);
+    return { id, isActive: true, availability: partner.availability };
   }
 
   private async invalidateClusters() {

@@ -25,6 +25,7 @@ export class ClusteringService {
       values: [Number(partner.scoreDta), Number(partner.scorePsi), Number(partner.scoreSia)],
     })))).digest("hex");
     if (run.inputVersion !== inputVersion) return null;
+    const scores = new Map(partners.map(p=>[p.id,[Number(p.scoreDta),Number(p.scorePsi),Number(p.scoreSia)]]));
     return {
       run,
       assignments: run.results.map(result => ({
@@ -32,6 +33,7 @@ export class ClusteringService {
         name: result.partner.name,
         cluster: result.clusterNo,
         interest: result.clusterLabel ?? "BELUM_DIPETAKAN",
+        scores: scores.get(result.partnerId),
       })),
     };
   }
@@ -92,7 +94,8 @@ export class ClusteringService {
       throw new BadGatewayException("Hasil K-Means tidak lengkap atau tidak valid");
     }
     const partnerNames = new Map(partners.map(partner => [partner.id, partner.name]));
-    const assignments = result.assignments.map(assignment => ({ ...assignment, name: partnerNames.get(assignment.id) ?? assignment.id }));
+    const scores = new Map(snapshot.map(p=>[p.id,p.values]));
+    const assignments = result.assignments.map(assignment => ({ ...assignment, name: partnerNames.get(assignment.id) ?? assignment.id, scores: scores.get(assignment.id) }));
     const run = await this.prisma.$transaction(async tx => {
       const created = await tx.clusterRun.create({
         data: {

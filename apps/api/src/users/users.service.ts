@@ -192,20 +192,26 @@ export class UsersService {
     return updated;
   }
 
-  async listAccounts(page = 1) {
+  async listDpms() { return this.prisma.user.findMany({where:{role:UserRole.DPM,isActive:true,dpmProfile:{is:{isActive:true}}},select:{id:true,name:true,email:true,isActive:true,role:true},orderBy:{name:"asc"}}); }
+
+  async listAccounts(page = 1, search = "", role = "") {
     const take = 50;
     const safePage = Math.max(1, page);
+    const q=search.trim().slice(0,190);
+    const where: Prisma.UserWhereInput = {...(Object.values(UserRole).includes(role as UserRole)?{role:role as UserRole}:{}),...(q?{OR:[{name:{contains:q}},{email:{contains:q}},{studentProfile:{is:{nim:{contains:q}}}},{dpmProfile:{is:{nidn:{contains:q}}}}]}:{})};
     const [items, total] = await this.prisma.$transaction([
       this.prisma.user.findMany({
+        where,
         select: { id: true, name: true, email: true, role: true, isActive: true, createdAt: true,
           studentProfile: { select: { nim: true, interest: true, entryYear: true } },
           dpmProfile: { select: { nidn: true, isActive: true } } },
         orderBy: [{ role: "asc" }, { name: "asc" }],
         skip: (safePage - 1) * take, take,
       }),
-      this.prisma.user.count(),
+      this.prisma.user.count({where}),
     ]);
-    return { items, page: safePage, pageSize: take, total };
+    const roles=await this.prisma.user.groupBy({by:["role"],_count:{_all:true}});
+    return { items, page: safePage, pageSize: take, total, byRole:roles.map(r=>({role:r.role,count:r._count._all})) };
   }
 
   async deactivateAccount(id: string, actorId: string) {
@@ -231,27 +237,41 @@ export class UsersService {
   async studentSummary() {
     const profiles = await this.prisma.studentProfile.findMany({
       where: { user: { is: { isActive: true } } },
-      select: { interest: true },
+      select: { interest: true, entryYear: true, relevantGrades:true },
     });
     const counts = new Map<string, number>();
     for (const profile of profiles) counts.set(profile.interest, (counts.get(profile.interest) ?? 0) + 1);
+    const years = [...new Set(profiles.map(p=>p.entryYear))].sort((a,b)=>a-b);
     return {
       total: profiles.length,
       byInterest: [...counts.entries()].map(([interest, count]) => ({ interest, count })),
+      byYear: years.map(year=>{const rows=profiles.filter(p=>p.entryYear===year);return {year,total:rows.length,graded:rows.filter(p=>p.relevantGrades&&typeof p.relevantGrades==="object"&&!Array.isArray(p.relevantGrades)&&Object.keys(p.relevantGrades).length>0).length,byInterest:["DTA","PSI","SIA"].map(interest=>({interest,count:rows.filter(p=>p.interest===interest).length}))};}),
     };
   }
 
-  async listStudents(page = 1) {
+  async listStudents(page = 1, year?: number, search = "", transcript: "all" | "uploaded" | "missing" = "all") {
     const take = 20;
     const safePage = Math.max(1, page);
     const skip = (safePage - 1) * take;
+    const q = search.trim().slice(0, 190);
+    const filters: Prisma.StudentProfileWhereInput[] = q ? q.split(/\s+/).map(term => ({ OR: [
+      { nim: { contains: term } }, { interest: { contains: term } },
+      { user: { is: { name: { contains: term } } } },
+      { user: { is: { email: { contains: term } } } },
+    ] })) : [];
+    if (transcript === "uploaded") filters.push({ transcriptPath: { not: null }, NOT: { transcriptPath: "" } });
+    if (transcript === "missing") filters.push({ OR: [{ transcriptPath: null }, { transcriptPath: "" }] });
+    const where: Prisma.StudentProfileWhereInput = {
+      user: { is: { isActive: true } }, ...(year ? { entryYear: year } : {}),
+      ...(filters.length ? { AND: filters } : {}),
+    };
     const [items, total] = await this.prisma.$transaction([
       this.prisma.studentProfile.findMany({
-        where: { user: { is: { isActive: true } } },
+        where,
         include: { user: { select: { id: true, name: true, email: true, isActive: true } } },
         orderBy: { nim: "asc" }, skip, take,
       }),
-      this.prisma.studentProfile.count({ where: { user: { is: { isActive: true } } } }),
+      this.prisma.studentProfile.count({where}),
     ]);
     const enriched = items.map(profile => ({
       ...profile,

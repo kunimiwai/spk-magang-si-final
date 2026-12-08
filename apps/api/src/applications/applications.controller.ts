@@ -33,6 +33,10 @@ export class ApplicationsController {
     return this.applications.create(request.user!, body.partnerId);
   }
 
+  @Post(":id/resubmit")
+  @Roles(UserRole.MAHASISWA)
+  resubmit(@Req() request: AuthenticatedRequest, @Param("id") id: string) { return this.applications.resubmit(request.user!,id); }
+
   @Post(":id/review")
   @Roles(UserRole.ADMIN)
   review(@Req() request: AuthenticatedRequest, @Param("id") id: string, @Body() body: ReviewDto) {

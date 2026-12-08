@@ -16,6 +16,10 @@ export class RecommendationsController {
     return this.recommendations.forStudent(request.user!.sub);
   }
 
+  @Get("latest")
+  @Roles(UserRole.ADMIN)
+  latest() { return this.recommendations.latestAll(); }
+
   @Post("run-all")
   @Roles(UserRole.ADMIN)
   getAll() {

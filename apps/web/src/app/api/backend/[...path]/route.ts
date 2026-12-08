@@ -15,7 +15,7 @@ async function proxyRequest(request: NextRequest) {
   const body = method === "GET" || method === "HEAD" ? undefined : await request.arrayBuffer();
   let upstream: Response;
   try {
-    upstream = await fetch(base + "/" + path, { method, headers, body, cache: "no-store", signal: AbortSignal.timeout(30000) });
+    upstream = await fetch(base + "/" + path + request.nextUrl.search, { method, headers, body, cache: "no-store", signal: AbortSignal.timeout(30000) });
   } catch {
     return NextResponse.json({ message: "API belum dapat dijangkau" }, { status: 502 });
   }
@@ -33,8 +33,12 @@ async function proxyRequest(request: NextRequest) {
     });
     return response;
   }
+  if (upstream.status === 204 || upstream.status === 205 || upstream.status === 304) {
+    return new NextResponse(null, { status: upstream.status, headers: responseHeaders });
+  }
   if (type?.includes("application/json")) {
-    return NextResponse.json(await upstream.json(), { status: upstream.status, headers: responseHeaders });
+    const body = await upstream.text();
+    return NextResponse.json(body.trim() ? JSON.parse(body) : null, { status: upstream.status, headers: responseHeaders });
   }
   return new NextResponse(await upstream.arrayBuffer(), { status: upstream.status, headers: responseHeaders });
 }

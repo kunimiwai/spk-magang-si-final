@@ -1,0 +1,1182 @@
+{
+  "partners": [
+    {
+      "n": "BPS Provinsi Sumatera Selatan",
+      "j": "Instansi pusat",
+      "a": "Jl. Kapten Anwar Sastro No. 1694, Palembang 30129",
+      "f": [
+        90,
+        55,
+        55
+      ],
+      "min": 70,
+      "km": 4,
+      "st": "Perlu konfirmasi",
+      "v": "Resmi"
+    },
+    {
+      "n": "Bank Indonesia KPw Provinsi Sumatera Selatan",
+      "j": "Bank sentral",
+      "a": "Jl. Jend. Sudirman No. 510, Palembang 30126",
+      "f": [
+        75,
+        60,
+        70
+      ],
+      "min": 70,
+      "km": 5,
+      "st": "Perlu konfirmasi",
+      "v": "Resmi"
+    },
+    {
+      "n": "OJK Provinsi Sumatera Selatan",
+      "j": "Regulator",
+      "a": "Jl. Jend. Sudirman No. 1025, Palembang 30114",
+      "f": [
+        70,
+        60,
+        60
+      ],
+      "min": 70,
+      "km": 6,
+      "st": "Perlu konfirmasi",
+      "v": "Resmi"
+    },
+    {
+      "n": "Kanwil DJPb Provinsi Sumatera Selatan",
+      "j": "Instansi pusat",
+      "a": "Jl. Kapten A. Rivai No. 2-4, Palembang 30129",
+      "f": [
+        70,
+        50,
+        45
+      ],
+      "min": 70,
+      "km": 5,
+      "st": "Perlu konfirmasi",
+      "v": "Resmi"
+    },
+    {
+      "n": "KPPN Palembang",
+      "j": "Instansi pusat",
+      "a": "Jl. Kapten A. Rivai No. 2-4, Palembang 30114",
+      "f": [
+        40,
+        40,
+        40
+      ],
+      "min": 70,
+      "km": 5,
+      "st": "Perlu konfirmasi",
+      "v": "Resmi"
+    },
+    {
+      "n": "Kanwil DJKN Sumsel, Jambi, dan Babel",
+      "j": "Instansi pusat",
+      "a": "Jl. Kapten A. Rivai No. 4, Palembang 30129",
+      "f": [
+        60,
+        50,
+        45
+      ],
+      "min": 70,
+      "km": 5,
+      "st": "Perlu konfirmasi",
+      "v": "Resmi"
+    },
+    {
+      "n": "KPKNL Palembang",
+      "j": "Instansi pusat",
+      "a": "Jl. Kapten A. Rivai No. 4 Blok C, Palembang 30135",
+      "f": [
+        45,
+        45,
+        40
+      ],
+      "min": 70,
+      "km": 5,
+      "st": "Perlu konfirmasi",
+      "v": "Resmi"
+    },
+    {
+      "n": "Bappeda Provinsi Sumatera Selatan",
+      "j": "Pemerintah daerah",
+      "a": "Jl. Kapten A. Rivai No. 23, Palembang",
+      "f": [
+        75,
+        50,
+        45
+      ],
+      "min": 70,
+      "km": 5,
+      "st": "Perlu konfirmasi",
+      "v": "Resmi"
+    },
+    {
+      "n": "Dinas Kominfo Provinsi Sumatera Selatan",
+      "j": "Pemerintah daerah",
+      "a": "Jl. Merdeka No. 10 A, Palembang",
+      "f": [
+        65,
+        85,
+        75
+      ],
+      "min": 70,
+      "km": 5,
+      "st": "Perlu konfirmasi",
+      "v": "Resmi"
+    },
+    {
+      "n": "Dinas Perumahan dan Kawasan Permukiman Provinsi Sumsel",
+      "j": "Pemerintah daerah",
+      "a": "Jl. Kapten A. Rivai (Ade Irma Nasution) No. 10, Palembang",
+      "f": [
+        55,
+        50,
+        40
+      ],
+      "min": 70,
+      "km": 5,
+      "st": "Perlu konfirmasi",
+      "v": "Resmi"
+    },
+    {
+      "n": "Dinas Kominfo Kota Palembang",
+      "j": "Pemerintah daerah",
+      "a": "Jl. Nyoman Ratu No. 1271, Palembang 30113",
+      "f": [
+        55,
+        90,
+        70
+      ],
+      "min": 70,
+      "km": 5,
+      "st": "Perlu konfirmasi",
+      "v": "Sekunder"
+    },
+    {
+      "n": "Sekretariat DPRD Provinsi Sumatera Selatan",
+      "j": "Lembaga legislatif",
+      "a": "Belum terverifikasi",
+      "f": [
+        40,
+        65,
+        50
+      ],
+      "min": 70,
+      "km": 6,
+      "st": "Perlu konfirmasi",
+      "v": "Belum ada"
+    },
+    {
+      "n": "UPTD Jalan dan Jembatan Kota Palembang",
+      "j": "Pemerintah daerah",
+      "a": "Belum terverifikasi",
+      "f": [
+        35,
+        60,
+        35
+      ],
+      "min": 70,
+      "km": 6,
+      "st": "Perlu konfirmasi",
+      "v": "Belum ada"
+    },
+    {
+      "n": "Dinas Pendidikan Kota Palembang",
+      "j": "Pemerintah daerah",
+      "a": "Belum terverifikasi",
+      "f": [
+        50,
+        70,
+        45
+      ],
+      "min": 70,
+      "km": 6,
+      "st": "Perlu konfirmasi",
+      "v": "Belum ada"
+    },
+    {
+      "n": "BPKAD Kota Palembang",
+      "j": "Pemerintah daerah",
+      "a": "Belum terverifikasi",
+      "f": [
+        50,
+        65,
+        45
+      ],
+      "min": 70,
+      "km": 6,
+      "st": "Perlu konfirmasi",
+      "v": "Belum ada"
+    },
+    {
+      "n": "LLDIKTI Wilayah II Palembang",
+      "j": "Instansi pusat",
+      "a": "Belum terverifikasi",
+      "f": [
+        55,
+        65,
+        50
+      ],
+      "min": 70,
+      "km": 6,
+      "st": "Perlu konfirmasi",
+      "v": "Belum ada"
+    },
+    {
+      "n": "PT Telkom Indonesia Witel Sumsel",
+      "j": "BUMN",
+      "a": "Jl. Jend. Sudirman No. 459, Palembang 30129",
+      "f": [
+        60,
+        70,
+        90
+      ],
+      "min": 70,
+      "km": 4,
+      "st": "Perlu konfirmasi",
+      "v": "Sekunder"
+    },
+    {
+      "n": "PT PLN (Persero) UIP3B Sumatera UPT Palembang",
+      "j": "BUMN",
+      "a": "Jl. MP. Mangkunegara No. 1A (Seduduk Putih), Palembang",
+      "f": [
+        50,
+        70,
+        75
+      ],
+      "min": 70,
+      "km": 7,
+      "st": "Perlu konfirmasi",
+      "v": "Sekunder"
+    },
+    {
+      "n": "PT Pupuk Sriwidjaja Palembang (Pusri)",
+      "j": "BUMN",
+      "a": "Jl. Mayor Zen, Kalidoni, Palembang 30118",
+      "f": [
+        55,
+        65,
+        75
+      ],
+      "min": 70,
+      "km": 10,
+      "st": "Perlu konfirmasi",
+      "v": "Resmi"
+    },
+    {
+      "n": "PT Kilang Pertamina Internasional RU III Plaju",
+      "j": "BUMN",
+      "a": "Plaju, Palembang (alamat jalan belum terverifikasi)",
+      "f": [
+        55,
+        65,
+        75
+      ],
+      "min": 70,
+      "km": 12,
+      "st": "Perlu konfirmasi",
+      "v": "Belum ada"
+    },
+    {
+      "n": "PT KAI Divre III Palembang",
+      "j": "BUMN",
+      "a": "Kertapati, Palembang (alamat kantor belum terverifikasi)",
+      "f": [
+        50,
+        55,
+        65
+      ],
+      "min": 70,
+      "km": 10,
+      "st": "Perlu konfirmasi",
+      "v": "Belum ada"
+    },
+    {
+      "n": "PT Pos Indonesia Regional III Palembang",
+      "j": "BUMN",
+      "a": "Jl. Kapten A. Rivai No. 63, Palembang 30135",
+      "f": [
+        45,
+        55,
+        60
+      ],
+      "min": 70,
+      "km": 5,
+      "st": "Perlu konfirmasi",
+      "v": "Sekunder"
+    },
+    {
+      "n": "Bank Sumsel Babel (Kantor Pusat)",
+      "j": "BUMD",
+      "a": "Jl. Gubernur H. Ahmad Bastari No. 7, Jakabaring, Palembang",
+      "f": [
+        60,
+        70,
+        70
+      ],
+      "min": 70,
+      "km": 9,
+      "st": "Perlu konfirmasi",
+      "v": "Resmi"
+    },
+    {
+      "n": "PT Jamkrida Sumsel (Perseroda)",
+      "j": "BUMD",
+      "a": "Jl. Kapten A. Rivai No. 56, Palembang 30126",
+      "f": [
+        45,
+        40,
+        40
+      ],
+      "min": 70,
+      "km": 5,
+      "st": "Perlu konfirmasi",
+      "v": "Resmi"
+    },
+    {
+      "n": "PDAM Tirta Musi Palembang",
+      "j": "BUMD",
+      "a": "Jl. Rambutan Ujung No. 1, 30 Ilir, Palembang",
+      "f": [
+        45,
+        65,
+        55
+      ],
+      "min": 70,
+      "km": 5,
+      "st": "Perlu konfirmasi",
+      "v": "Sekunder"
+    },
+    {
+      "n": "RSUP Dr. Mohammad Hoesin",
+      "j": "Rumah sakit",
+      "a": "Jl. Jend. Sudirman Km 3,5, Palembang",
+      "f": [
+        50,
+        55,
+        55
+      ],
+      "min": 70,
+      "km": 2,
+      "st": "Perlu konfirmasi",
+      "v": "Resmi"
+    },
+    {
+      "n": "RSUD Siti Fatimah Provinsi Sumsel",
+      "j": "Rumah sakit",
+      "a": "Jl. Kol. H. Burlian Km 6, Sukabangun, Sukarami, Palembang 30151",
+      "f": [
+        45,
+        50,
+        45
+      ],
+      "min": 70,
+      "km": 9,
+      "st": "Perlu konfirmasi",
+      "v": "Resmi"
+    },
+    {
+      "n": "BPJS Ketenagakerjaan Kanwil Sumbagsel",
+      "j": "Badan hukum publik",
+      "a": "Jl. Basuki Rahmat 1303 A-B, Kemuning, Palembang 30126",
+      "f": [
+        65,
+        55,
+        55
+      ],
+      "min": 70,
+      "km": 4,
+      "st": "Perlu konfirmasi",
+      "v": "Resmi"
+    },
+    {
+      "n": "BPJS Ketenagakerjaan Cabang Palembang",
+      "j": "Badan hukum publik",
+      "a": "Jl. Jend. Sudirman No. 131, Palembang 30126",
+      "f": [
+        50,
+        50,
+        55
+      ],
+      "min": 70,
+      "km": 5,
+      "st": "Perlu konfirmasi",
+      "v": "Resmi"
+    },
+    {
+      "n": "BPJS Kesehatan Cabang Palembang",
+      "j": "Badan hukum publik",
+      "a": "Belum terverifikasi",
+      "f": [
+        55,
+        60,
+        55
+      ],
+      "min": 70,
+      "km": 6,
+      "st": "Perlu konfirmasi",
+      "v": "Belum ada"
+    },
+    {
+      "n": "Bank Muamalat Cabang Utama Palembang",
+      "j": "Bank swasta",
+      "a": "Jl. Kapten A. Rivai, 24 Ilir, Bukit Kecil, Palembang 30127",
+      "f": [
+        45,
+        50,
+        50
+      ],
+      "min": 70,
+      "km": 5,
+      "st": "Perlu konfirmasi",
+      "v": "Sekunder"
+    }
+  ],
+  "students": [
+    {
+      "name": "Alya Safira",
+      "interest": "PSI",
+      "year": 2024,
+      "positions": [
+        0,
+        2,
+        3
+      ],
+      "points": [
+        4,
+        4,
+        3
+      ],
+      "nim": "24051450001"
+    },
+    {
+      "name": "Rizky Maulana",
+      "interest": "DTA",
+      "year": 2024,
+      "positions": [
+        0,
+        1,
+        3
+      ],
+      "points": [
+        4,
+        3,
+        3
+      ],
+      "nim": "24051450002"
+    },
+    {
+      "name": "Nabila Putri",
+      "interest": "SIA",
+      "year": 2023,
+      "positions": [
+        0,
+        1,
+        2
+      ],
+      "points": [
+        3,
+        3,
+        3
+      ],
+      "nim": "23051450001"
+    },
+    {
+      "name": "M. Farhan",
+      "interest": "PSI",
+      "year": 2024,
+      "positions": [
+        0,
+        2,
+        3
+      ],
+      "points": [
+        4,
+        3,
+        3
+      ],
+      "nim": "24051450003"
+    },
+    {
+      "name": "Salsabila Zahra",
+      "interest": "DTA",
+      "year": 2024,
+      "positions": [
+        0,
+        1,
+        3
+      ],
+      "points": [
+        4,
+        4,
+        3
+      ],
+      "nim": "24051450004"
+    },
+    {
+      "name": "Dimas Pratama",
+      "interest": "PSI",
+      "year": 2023,
+      "positions": [
+        0,
+        1,
+        2
+      ],
+      "points": [
+        3,
+        3,
+        3
+      ],
+      "nim": "23051450002"
+    },
+    {
+      "name": "Citra Lestari",
+      "interest": "SIA",
+      "year": 2024,
+      "positions": [
+        0,
+        2,
+        3
+      ],
+      "points": [
+        4,
+        3,
+        3
+      ],
+      "nim": "24051450005"
+    },
+    {
+      "name": "Fikri Ramadhan",
+      "interest": "SIA",
+      "year": 2024,
+      "positions": [
+        0,
+        1,
+        3
+      ],
+      "points": [
+        3,
+        3,
+        3
+      ],
+      "nim": "24051450006"
+    },
+    {
+      "name": "Anisa Rahma",
+      "interest": "PSI",
+      "year": 2023,
+      "positions": [
+        0,
+        1,
+        2
+      ],
+      "points": [
+        4,
+        3,
+        3
+      ],
+      "nim": "23051450003"
+    },
+    {
+      "name": "Bagas Saputra",
+      "interest": "DTA",
+      "year": 2024,
+      "positions": [
+        0,
+        2,
+        3
+      ],
+      "points": [
+        4,
+        4,
+        3
+      ],
+      "nim": "24051450007"
+    },
+    {
+      "name": "Dewi Anggraini",
+      "interest": "SIA",
+      "year": 2023,
+      "positions": [
+        0,
+        1,
+        3
+      ],
+      "points": [
+        3,
+        3,
+        3
+      ],
+      "nim": "23051450004"
+    },
+    {
+      "name": "Eko Prasetyo",
+      "interest": "PSI",
+      "year": 2024,
+      "positions": [
+        0,
+        1,
+        2
+      ],
+      "points": [
+        4,
+        3,
+        3
+      ],
+      "nim": "24051450008"
+    },
+    {
+      "name": "Fitri Handayani",
+      "interest": "PSI",
+      "year": 2024,
+      "positions": [
+        0,
+        2,
+        3
+      ],
+      "points": [
+        4,
+        3,
+        3
+      ],
+      "nim": "24051450009"
+    },
+    {
+      "name": "Gilang Permana",
+      "interest": "DTA",
+      "year": 2023,
+      "positions": [
+        0,
+        1,
+        3
+      ],
+      "points": [
+        3,
+        3,
+        3
+      ],
+      "nim": "23051450005"
+    },
+    {
+      "name": "Hana Nurul",
+      "interest": "SIA",
+      "year": 2024,
+      "positions": [
+        0,
+        1,
+        2
+      ],
+      "points": [
+        4,
+        3,
+        3
+      ],
+      "nim": "24051450010"
+    },
+    {
+      "name": "Putri Ayu Lestari",
+      "interest": "PSI",
+      "year": 2023,
+      "positions": [
+        0,
+        1,
+        3
+      ],
+      "points": [
+        3,
+        4,
+        4
+      ],
+      "nim": "23051450006"
+    },
+    {
+      "name": "Ahmad Fauzan",
+      "interest": "DTA",
+      "year": 2023,
+      "positions": [
+        0,
+        2,
+        3
+      ],
+      "points": [
+        3,
+        3,
+        1
+      ],
+      "nim": "23051450007"
+    },
+    {
+      "name": "Rina Marlina",
+      "interest": "SIA",
+      "year": 2023,
+      "positions": [
+        0,
+        1,
+        3
+      ],
+      "points": [
+        4,
+        3,
+        1
+      ],
+      "nim": "23051450008"
+    },
+    {
+      "name": "Yoga Pratama",
+      "interest": "PSI",
+      "year": 2023,
+      "positions": [
+        0,
+        1,
+        2
+      ],
+      "points": [
+        3,
+        3,
+        2
+      ],
+      "nim": "23051450009"
+    },
+    {
+      "name": "Sinta Dewi",
+      "interest": "DTA",
+      "year": 2023,
+      "positions": [
+        0,
+        1,
+        2
+      ],
+      "points": [
+        4,
+        2,
+        4
+      ],
+      "nim": "23051450010"
+    },
+    {
+      "name": "Hendra Wijaya",
+      "interest": "SIA",
+      "year": 2023,
+      "positions": [
+        0,
+        1,
+        2
+      ],
+      "points": [
+        3,
+        3,
+        3
+      ],
+      "nim": "23051450011"
+    },
+    {
+      "name": "Maya Safitri",
+      "interest": "PSI",
+      "year": 2023,
+      "positions": [
+        0,
+        1,
+        3
+      ],
+      "points": [
+        3,
+        2,
+        2
+      ],
+      "nim": "23051450012"
+    },
+    {
+      "name": "Rafi Alfarizi",
+      "interest": "DTA",
+      "year": 2023,
+      "positions": [
+        0,
+        2,
+        3
+      ],
+      "points": [
+        2,
+        3,
+        4
+      ],
+      "nim": "23051450013"
+    },
+    {
+      "name": "Lestari Wulandari",
+      "interest": "SIA",
+      "year": 2023,
+      "positions": [
+        0,
+        1,
+        2
+      ],
+      "points": [
+        3,
+        2,
+        4
+      ],
+      "nim": "23051450014"
+    },
+    {
+      "name": "Teguh Santoso",
+      "interest": "PSI",
+      "year": 2023,
+      "positions": [
+        0,
+        2,
+        3
+      ],
+      "points": [
+        3,
+        3,
+        3
+      ],
+      "nim": "23051450015"
+    },
+    {
+      "name": "Indah Permata",
+      "interest": "DTA",
+      "year": 2023,
+      "positions": [
+        0,
+        1,
+        3
+      ],
+      "points": [
+        4,
+        4,
+        3
+      ],
+      "nim": "23051450016"
+    },
+    {
+      "name": "Arief Rahman",
+      "interest": "SIA",
+      "year": 2023,
+      "positions": [
+        0,
+        2,
+        3
+      ],
+      "points": [
+        3,
+        4,
+        2
+      ],
+      "nim": "23051450017"
+    },
+    {
+      "name": "Novia Anggraini",
+      "interest": "PSI",
+      "year": 2023,
+      "positions": [
+        0,
+        2,
+        3
+      ],
+      "points": [
+        2,
+        3,
+        3
+      ],
+      "nim": "23051450018"
+    },
+    {
+      "name": "Bayu Kurniawan",
+      "interest": "DTA",
+      "year": 2023,
+      "positions": [
+        0,
+        2,
+        3
+      ],
+      "points": [
+        3,
+        3,
+        4
+      ],
+      "nim": "23051450019"
+    },
+    {
+      "name": "Siti Aminah",
+      "interest": "SIA",
+      "year": 2023,
+      "positions": [
+        0,
+        2,
+        3
+      ],
+      "points": [
+        2,
+        3,
+        3
+      ],
+      "nim": "23051450020"
+    },
+    {
+      "name": "Dedi Firmansyah",
+      "interest": "PSI",
+      "year": 2023,
+      "positions": [
+        0,
+        1,
+        2
+      ],
+      "points": [
+        2,
+        1,
+        1
+      ],
+      "nim": "23051450021"
+    },
+    {
+      "name": "Ratna Kusuma",
+      "interest": "DTA",
+      "year": 2023,
+      "positions": [
+        0,
+        1,
+        3
+      ],
+      "points": [
+        4,
+        4,
+        4
+      ],
+      "nim": "23051450022"
+    },
+    {
+      "name": "Zahra Aulia",
+      "interest": "DTA",
+      "year": 2024,
+      "positions": [
+        0,
+        1,
+        2
+      ],
+      "points": [
+        4,
+        4,
+        2
+      ],
+      "nim": "24051450011"
+    },
+    {
+      "name": "Kevin Saputra",
+      "interest": "SIA",
+      "year": 2024,
+      "positions": [
+        0,
+        1,
+        3
+      ],
+      "points": [
+        3,
+        4,
+        4
+      ],
+      "nim": "24051450012"
+    },
+    {
+      "name": "Mega Oktaviani",
+      "interest": "PSI",
+      "year": 2024,
+      "positions": [
+        0,
+        1,
+        2
+      ],
+      "points": [
+        3,
+        1,
+        3
+      ],
+      "nim": "24051450013"
+    },
+    {
+      "name": "Farel Ramadhan",
+      "interest": "DTA",
+      "year": 2024,
+      "positions": [
+        0,
+        2,
+        3
+      ],
+      "points": [
+        3,
+        3,
+        3
+      ],
+      "nim": "24051450014"
+    },
+    {
+      "name": "Nadia Khairunnisa",
+      "interest": "SIA",
+      "year": 2024,
+      "positions": [
+        0,
+        2,
+        3
+      ],
+      "points": [
+        3,
+        4,
+        4
+      ],
+      "nim": "24051450015"
+    },
+    {
+      "name": "Galang Syahputra",
+      "interest": "PSI",
+      "year": 2024,
+      "positions": [
+        0,
+        1,
+        2
+      ],
+      "points": [
+        3,
+        4,
+        1
+      ],
+      "nim": "24051450016"
+    },
+    {
+      "name": "Tiara Anjani",
+      "interest": "DTA",
+      "year": 2024,
+      "positions": [
+        0,
+        2,
+        3
+      ],
+      "points": [
+        3,
+        3,
+        4
+      ],
+      "nim": "24051450017"
+    },
+    {
+      "name": "Ilham Maulana",
+      "interest": "SIA",
+      "year": 2024,
+      "positions": [
+        0,
+        1,
+        3
+      ],
+      "points": [
+        3,
+        3,
+        3
+      ],
+      "nim": "24051450018"
+    },
+    {
+      "name": "Wulan Sari",
+      "interest": "PSI",
+      "year": 2024,
+      "positions": [
+        0,
+        2,
+        3
+      ],
+      "points": [
+        3,
+        3,
+        3
+      ],
+      "nim": "24051450019"
+    },
+    {
+      "name": "Reza Fahlevi",
+      "interest": "DTA",
+      "year": 2024,
+      "positions": [
+        0,
+        1,
+        3
+      ],
+      "points": [
+        3,
+        3,
+        3
+      ],
+      "nim": "24051450020"
+    },
+    {
+      "name": "Clara Maharani",
+      "interest": "SIA",
+      "year": 2024,
+      "positions": [
+        0,
+        2,
+        3
+      ],
+      "points": [
+        2,
+        2,
+        3
+      ],
+      "nim": "24051450021"
+    },
+    {
+      "name": "Daffa Aditya",
+      "interest": "PSI",
+      "year": 2024,
+      "positions": [
+        0,
+        2,
+        3
+      ],
+      "points": [
+        3,
+        3,
+        3
+      ],
+      "nim": "24051450022"
+    },
+    {
+      "name": "Aisyah Nurhaliza",
+      "interest": "DTA",
+      "year": 2024,
+      "positions": [
+        0,
+        2,
+        3
+      ],
+      "points": [
+        3,
+        3,
+        3
+      ],
+      "nim": "24051450023"
+    }
+  ],
+  "applications": [
+    {
+      "student": 1,
+      "partner": "BPS Provinsi Sumatera Selatan",
+      "dpm": 1
+    },
+    {
+      "student": 2,
+      "partner": "PT Telkom Indonesia Witel Sumsel",
+      "dpm": null
+    },
+    {
+      "student": 3,
+      "partner": "Dinas Kominfo Kota Palembang",
+      "dpm": 1
+    },
+    {
+      "student": 4,
+      "partner": "Bappeda Provinsi Sumatera Selatan",
+      "dpm": 2
+    }
+  ]
+}

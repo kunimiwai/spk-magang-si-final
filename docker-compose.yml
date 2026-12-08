@@ -38,6 +38,9 @@ services:
       BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL}
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD}
       BOOTSTRAP_ADMIN_NAME: ${BOOTSTRAP_ADMIN_NAME:-Administrator}
+      PRIVATE_UPLOAD_DIR: /app/private-uploads
+    volumes:
+      - private_docs:/app/private-uploads
     depends_on:
       mysql:
         condition: service_healthy
@@ -80,7 +83,7 @@ services:
     environment:
       API_INTERNAL_URL: http://api:4000/api
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     depends_on:
       - api
 

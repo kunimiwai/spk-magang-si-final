@@ -50,6 +50,28 @@ Persyaratan: Docker Desktop dengan Docker Compose.
 
 API tersedia pada **http://localhost:4000/api**; layanan clustering hanya tersedia di jaringan internal Docker. MySQL dipetakan ke port lokal **3307**. Proposal dan transkrip berada pada named volume **private_docs**, bukan folder publik web.
 
+## Seed simulasi opsional (lokal saja)
+
+Setelah menjalankan seed referensi dan admin, pada database kosong selain admin/kriteria:
+
+    docker compose run --rm -e ALLOW_DEMO_SEED=1 migrate npx tsx apps/api/prisma/seed-demo.ts
+
+Seed ini menyalin 31 mitra, 45 profil mahasiswa dan nilai, 3 DPM, serta 4 contoh pengajuan dari prototipe HTML terbaru. Dokumen contoh diberi label SIMULASI. Kata sandi demo acak dicetak satu kali, tidak sama dengan kata sandi HTML. Admin tetap memakai kredensial sebelumnya. Seed menolak database yang telah memiliki data operasional/demo; tidak menghapus atau menimpa data. Status semua mitra perlu konfirmasi dan verifikasi belum ada; skor, jarak, serta syarat nilai adalah estimasi. Jangan gunakan data ini untuk keputusan nyata. Setelah seed, jalankan K-Means dan SAW dari dashboard.
+
+### Reset seluruh mahasiswa demo menjadi 400 akun baru (opsional, destruktif)
+
+Untuk database demo lokal yang sudah menjalankan seed demo awal. Menghapus semua akun mahasiswa demo lama, baik batch 45, 350, 395 maupun jumlah lain, kemudian membuat 400 akun baru (200 angkatan 2023 dan 200 angkatan 2024). Nama fiktif tetap 400 identitas unik dengan variasi 1–4 kata (16 satu kata, 204 dua kata, 152 tiga kata, 28 empat kata), diacak antarangkatan. Email menggunakan semua kata nama dipisahkan titik, domain @spk.test. NIM baru memakai rentang akhiran 3001–3200; password NIM masing-masing disimpan sebagai hash scrypt. Versi ini dapat mengganti batch 400 versi sebelumnya. Jangan gunakan pada data operasional atau deployment publik.
+
+Backup database dan volume dokumen terlebih dahulu. Pengajuan, catatan bimbingan terkait, profil, hasil SAW dan notifikasi mahasiswa lama ikut dihapus. File dokumen privat tetap berada di volume tanpa referensi lama; notifikasi admin/DPM lama mungkin masih tersisa. Admin, DPM, mitra, kriteria, bobot, hasil K-Means, audit log dan volume dipertahankan.
+
+    docker compose -p spk-magang-demo stop web api
+    docker compose -p spk-magang-demo up -d mysql
+    docker compose -p spk-magang-demo build migrate
+    docker compose -p spk-magang-demo run --rm --no-deps -e ALLOW_DEMO_SEED=1 -e REPLACE_DEMO_STUDENTS=1 migrate npx tsx apps/api/prisma/seed-demo-students.ts
+    docker compose -p spk-magang-demo up -d
+
+Gunakan nama project Compose yang sama dengan database sebelumnya. Jalankan baris terakhir hanya setelah seed sukses. Script memerlukan penanda demo awal dan menolak mahasiswa dengan email di luar @spk.test; semua penggantian berlangsung dalam satu transaksi. Pengulangan setelah sukses tidak menghapus batch baru. Tidak perlu reset volume. Jalankan SAW kembali sesuai kebutuhan.
+
 ## Pengembangan lokal tanpa Docker
 
 - Node.js 22 dan npm 10.
