@@ -1,6 +1,8 @@
 // Public VPS demo: synthetic identities only, independent random credentials.
 import { PrismaClient, UserRole, Prisma } from "@prisma/client";
 import { randomBytes, scryptSync } from "node:crypto";
+import { statSync, writeFileSync, renameSync } from "node:fs";
+import { join } from "node:path";
 import { INTERESTS, SUBJECTS, validateRelevantGrades } from "../src/students/student-subjects";
 
 const prisma = new PrismaClient();
@@ -442,7 +444,14 @@ async function main() {
   const fixtures = makeFixtures();
   if (fixtures.length !== 400 || new Set(fixtures.map(f => f.nim)).size !== 400 ||
       new Set(fixtures.map(f => f.email)).size !== 400) throw new Error("Fixture tidak unik atau jumlah salah.");
-  const passwords = fixtures.map(() => randomBytes(24).toString("base64url"));
+  const exportDir = "/seed-private";
+  const directory = statSync(exportDir);
+  if (!directory.isDirectory() || (directory.mode & 0o077) !== 0) throw new Error("Mount direktori privat /seed-private dengan izin 700.");
+  const exportPath = join(exportDir, "akun-mahasiswa-" + randomBytes(8).toString("hex") + ".csv");
+  const pendingPath = exportPath + ".pending";
+  const passwords = fixtures.map(() => "Spk_" + randomBytes(24).toString("base64url"));
+  const quote = (value: string | number) => '"' + String(value).replace(/"/g, '""') + '"';
+  const csv = ["nama,nim,angkatan,email,password", ...fixtures.map((f, i) => [f.name, f.nim, f.entryYear, f.email, passwords[i]].map(quote).join(","))].join("\r\n") + "\r\n";
   const users: Prisma.UserCreateManyInput[] = fixtures.map((f, i) => ({
     id: randomBytes(15).toString("hex"), name: f.name, email: f.email,
     passwordHash: hash(passwords[i]), role: UserRole.MAHASISWA, isActive: true,
@@ -473,6 +482,9 @@ async function main() {
     if (students.length !== 45 || await tx.studentProfile.count() !== 45) throw new Error("Seed VPS hanya mengganti 45 mahasiswa demo awal. Jumlah lain ditolak untuk melindungi data.");
     if (await tx.user.findFirst({ where: { role: { not: UserRole.MAHASISWA }, email: { in: fixtures.map(f => f.email) } } }))
       throw new Error("Email baru bertabrakan dengan akun non-mahasiswa.");
+    // Export before destructive work so credentials survive a successful DB commit.
+    // A pending file is never advertised as valid until the transaction succeeds.
+    writeFileSync(pendingPath, csv, { mode: 0o600, flag: "wx", flush: true });
     const ids = students.map(s => s.id);
     // Delete dependent data before users; profile and notification deletion cascade.
     // Retain the private document volume and unrelated records.
@@ -501,12 +513,12 @@ async function main() {
     result.applications + "; riwayat SAW lama dihapus: " + result.runs);
   console.log("Total: 400 mahasiswa SIMULASI (2023: 200; 2024: 200).");
   if (!result.already) {
-    for (const year of YEARS) {
-      const i = fixtures.findIndex(row => row.entryYear === year);
-      console.log("Akun contoh " + year + " (simpan pribadi): " + fixtures[i].email + " / " + passwords[i]);
-    }
+    renameSync(pendingPath, exportPath);
+    console.log("CSV privat 400 akun: " + exportPath);
+  } else {
+    console.log("Tidak membuat password baru. Gunakan CSV dari proses seed pertama; jika tidak ada, reset password melalui admin.");
   }
-  console.log("Setiap akun mahasiswa memakai password acak unik. Password contoh hanya ditampilkan sekali; akun lain dapat direset oleh admin. Admin, DPM, mitra dan bobot tidak diubah.");
+  console.log("Password acak unik tidak ditampilkan di terminal. Admin, DPM, mitra dan bobot tidak diubah.");
 }
 
 main().catch(err => { console.error(err); process.exitCode = 1; }).finally(() => prisma.$disconnect());
