@@ -398,7 +398,42 @@ export default function HomePage() {
         <Panel title="Rekomendasi tempat magang"><p className="muted">Peminatan {recommendations?.interest||profile?.interest||"—"} · Nilai relevan {recommendations?.relevantGrade??"Belum tersedia"}</p>
           {recommendations?.items?.length ? <><div className="best-card"><div><small>Rekomendasi utama</small><h3>{recommendations.items[0].partner.name}</h3><ul className="reason-list"><li>Skor bidang {recommendations.items[0].partner.fieldScore} · {recommendations.interest}</li><li>{recommendations.items[0].meetsMinimumGrade?"Memenuhi":"Belum memenuhi"} nilai minimum {recommendations.items[0].partner.minimumGrade}</li><li>Jarak estimasi {recommendations.items[0].partner.distanceKm} km</li></ul></div><div className="best-score"><small>Skor SAW</small><b>{Number(recommendations.items[0].score).toFixed(4)}</b></div></div>{activeApplication&&<p className="warning">Pengajuan ke {activeApplication.partner?.name} masih aktif atau sudah diterima. Pengajuan baru terkunci.</p>}<div className="recommend-grid">{recommendations.items.slice(0,3).map((r:AnyRow)=><article className="recommend-card" key={r.id}><span className="rank">Peringkat {r.rank}</span><h3>{r.partner.name}</h3><b>Skor {Number(r.score).toFixed(3)}</b><p>{r.partner.category} · {r.partner.distanceKm} km</p><p>Skor bidang {r.partner.fieldScore} · Klaster {r.clusterLabel||"Belum dianalisis"}</p><p>Nilai minimum {r.partner.minimumGrade} · {r.meetsMinimumGrade?"Memenuhi":"Belum memenuhi"}</p><Status value={r.partner.availability}/>{r.partner.verification!=="RESMI"&&<p className="warning">Data mitra perlu dikonfirmasi Admin/Prodi.</p>}<Btn disabled={busy||!!activeApplication||applications.some(a=>a.partner?.id===r.partner.id&&a.status==="DITOLAK")} onClick={()=>act(()=>api("applications",{method:"POST",...json({partnerId:r.partner.id})}),"Pengajuan berhasil dibuat.")}>{activeApplication?"Terkunci":applications.some(a=>a.partner?.id===r.partner.id&&a.status==="DITOLAK")?"Sudah ditolak":"Ajukan"}</Btn></article>)}</div></> : <p>Lengkapi nilai mata kuliah peminatan terlebih dahulu untuk melihat rekomendasi.</p>}
         </Panel>
-        <Panel title="Status pengajuan saya">{applications.length?applications.map(a=><article key={a.id} className="note-card"><h3>{a.partner?.name} · <Status value={a.status}/></h3><ApplicationProgress application={a}/><ul className="reason-list"><li>Transkrip: {profile?.transcriptPath?"Sudah diunggah":"Belum diunggah"}</li><li>Proposal: {a.proposalPath?"Sudah diunggah":"Belum diunggah"}</li></ul>{a.partnerDecisionNote&&<p>{a.partnerDecisionNote}</p>}{["MENUNGGU_PEMERIKSAAN","PERLU_PERBAIKAN"].includes(a.status)&&<label className="upload">Unggah PDF/DOCX<input type="file" accept=".pdf,.docx" onChange={e=>upload(a.id,e.target.files?.[0])}/></label>}{a.proposalPath&&<><Btn secondary onClick={()=>download(a.id)}>Unduh proposal</Btn>{a.proposalPath.endsWith(".pdf")&&<Btn secondary onClick={()=>previewDocument("applications/"+a.id+"/proposal/preview")}>Lihat proposal</Btn>}</>}{a.status==="PERLU_PERBAIKAN"&&<Btn disabled={busy||!a.proposalPath||!profile?.transcriptPath} onClick={()=>act(()=>api("applications/"+a.id+"/resubmit",{method:"POST"}),"Berkas dikirim ulang.")}>Kirim ulang berkas</Btn>}</article>):<p className="muted">Belum ada pengajuan.</p>}</Panel>
+        <Panel title="Status pengajuan saya">
+          {applications.length ? <div className="student-application-list">{applications.map(a=>{
+            const canUpload=["MENUNGGU_PEMERIKSAAN","PERLU_PERBAIKAN"].includes(a.status);
+            const hasProposal=Boolean(a.proposalPath);
+            const hasTranscript=Boolean(profile?.transcriptPath);
+            const statusTone=a.status==="DITERIMA"?"positive":a.status==="DITOLAK"||a.status==="DIBATALKAN"?"negative":a.status==="PERLU_PERBAIKAN"?"attention":"ongoing";
+            const statusLabel=String(a.status).replaceAll("_"," ");
+            return <article className="student-application-card" key={a.id}>
+              <header className="student-application-header">
+                <div><span className="muted">Tempat magang yang diajukan</span><h3>{a.partner?.name||"Tempat magang"}</h3>{a.createdAt&&<p className="muted">Diajukan {new Date(a.createdAt).toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})}</p>}</div>
+                <span className={"application-status "+statusTone}>{statusLabel}</span>
+              </header>
+              <section className="student-application-section" aria-label="Tahapan pengajuan">
+                <h4>Tahapan pengajuan</h4>
+                <StudentApplicationTimeline application={a}/>
+              </section>
+              <section className="student-application-section" aria-label="Kelengkapan dokumen">
+                <h4>Kelengkapan dokumen</h4>
+                <div className="application-documents">
+                  <div className="application-document"><div><strong>Transkrip nilai</strong><p className="muted">Dikelola pada bagian profil dan nilai.</p></div><span className={"transcript-state "+(hasTranscript?"uploaded":"missing")}>{hasTranscript?"Sudah diunggah":"Belum diunggah"}</span></div>
+                  <div className="application-document"><div><strong>Proposal magang</strong><p className="muted">PDF atau DOCX</p></div><span className={"transcript-state "+(hasProposal?"uploaded":"missing")}>{hasProposal?"Sudah diunggah":"Belum diunggah"}</span></div>
+                </div>
+              </section>
+              {a.partnerDecisionNote&&<div className="application-note"><strong>Catatan pengajuan</strong><p>{a.partnerDecisionNote}</p></div>}
+              {a.dpm&&<div className="application-note"><strong>Dosen pembimbing magang</strong><p>{a.dpm.name}</p></div>}
+              {(canUpload||hasProposal||a.status==="PERLU_PERBAIKAN")&&<section className="student-application-section application-action-section" aria-label="Tindakan proposal">
+                <div className="application-action-info"><h4>Proposal magang</h4><p className="muted">{canUpload?"Unggah atau perbarui berkas sebelum diperiksa. Maksimal 10 MB.":"Berkas yang telah diunggah dapat diakses kembali."}</p></div>
+                <div className="student-application-actions">
+                  {canUpload&&<label className={"upload "+(busy?"upload-disabled":"")}>{hasProposal?"Ganti proposal":"Unggah proposal"}<input type="file" aria-label={hasProposal?"Ganti proposal magang":"Unggah proposal magang"} disabled={busy} accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e=>{upload(a.id,e.target.files?.[0]);e.target.value="";}}/></label>}
+                  {hasProposal&&<>{String(a.proposalPath).toLowerCase().endsWith(".pdf")&&<Btn secondary onClick={()=>previewDocument("applications/"+a.id+"/proposal/preview")}>Lihat proposal</Btn>}<Btn secondary onClick={()=>download(a.id)}>Unduh proposal</Btn></>}
+                  {a.status==="PERLU_PERBAIKAN"&&<Btn disabled={busy||!hasProposal||!hasTranscript} onClick={()=>act(()=>api("applications/"+a.id+"/resubmit",{method:"POST"}),"Berkas dikirim ulang.")}>Kirim ulang berkas</Btn>}
+                </div>
+              </section>}
+            </article>;
+          })}</div>:<div className="student-application-empty"><strong>Belum ada pengajuan magang</strong><p className="muted">Pilih tempat magang dari hasil rekomendasi untuk memulai pengajuan.</p></div>}
+        </Panel>
         <Panel title="Uji sensitivitas bobot"><Table headers={["Kriteria","Skenario","Peringkat 1","Sama dengan dasar"]}><tr><td>Dasar</td><td>Bobot aktif</td><td>{recommendations?.items?.[0]?.partner.name||"—"}</td><td>Ya</td></tr>{(recommendations?.sensitivity||[]).flatMap((s:AnyRow)=>s.scenarios.map((x:AnyRow)=><tr key={s.criterion+x.factor}><td>{s.criterion}</td><td>{x.factor>1?"+20%":"-20%"}</td><td>{x.topPartnerName||"—"}</td><td>{x.matchesBase?"Ya":"Tidak"}</td></tr>))}</Table></Panel>
       </>;
       if (page === "Pengajuan Saya") return <Panel title="Riwayat pengajuan"><Table headers={["Mitra","Status","Tahapan proses","Proposal","Aksi"]}>{applications.map(a=><tr key={a.id}><td>{a.partner?.name}</td><td><Status value={a.status}/></td><td><ApplicationProgress application={a}/></td><td>{a.proposalPath?"Sudah diunggah":"Belum diunggah"}</td><td>{["MENUNGGU_PEMERIKSAAN","PERLU_PERBAIKAN"].includes(a.status)&&<label className="upload">Unggah PDF/DOCX<input type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e=>upload(a.id,e.target.files?.[0])}/></label>}{a.proposalPath&&<>{a.proposalPath.toLowerCase().endsWith(".pdf")&&<Btn secondary onClick={()=>previewDocument("applications/"+a.id+"/proposal/preview")}>Lihat</Btn>}<Btn secondary onClick={()=>download(a.id)}>Unduh</Btn></>}</td></tr>)}</Table><p className="muted">Pengajuan aktif diproses satu per satu. Jika ditolak, mahasiswa dapat mengajukan ke mitra lain.</p></Panel>;
@@ -428,6 +463,22 @@ function PageControls({ page, pageSize, total, onChange }: { page: number; pageS
     <span className="muted">Halaman {page} dari {pages} · {total} data</span>
     <Btn secondary disabled={page>=pages} onClick={()=>onChange(page+1)}>Selanjutnya</Btn>
   </div>;
+}
+
+function StudentApplicationTimeline({ application }: { application: AnyRow }) {
+  const status=String(application.status);
+  const reviewed=["LENGKAP","DITERUSKAN","DITERIMA","DITOLAK"].includes(status);
+  const forwarded=["DITERUSKAN","DITERIMA","DITOLAK"].includes(status)||Boolean(application.forwardedAt);
+  const decided=status==="DITERIMA"||status==="DITOLAK";
+  const cancelled=status==="DIBATALKAN";
+  const steps=[
+    {label:"Diajukan", state:"done", detail:"Pengajuan dibuat"},
+    {label:"Pemeriksaan berkas", state:status==="PERLU_PERBAIKAN"?"attention":reviewed?"done":status==="MENUNGGU_PEMERIKSAAN"?"current":"pending", detail:status==="PERLU_PERBAIKAN"?"Perlu perbaikan":reviewed?"Berkas lengkap":status==="MENUNGGU_PEMERIKSAAN"?"Menunggu admin":"Belum diperiksa"},
+    {label:"Diteruskan ke mitra", state:forwarded?"done":status==="LENGKAP"?"current":"pending", detail:forwarded?"Sudah diteruskan":status==="LENGKAP"?"Menunggu diteruskan":"Belum diteruskan"},
+    {label:"Keputusan mitra", state:status==="DITOLAK"?"failed":decided?"done":status==="DITERUSKAN"?"current":"pending", detail:status==="DITOLAK"?"Ditolak":status==="DITERIMA"?"Diterima":status==="DITERUSKAN"?"Menunggu keputusan":"Belum ada keputusan"},
+    {label:"Penetapan DPM", state:application.dpm?"done":status==="DITERIMA"?"current":"pending", detail:application.dpm?"Sudah ditetapkan":status==="DITOLAK"||cancelled?"Tidak dilanjutkan":status==="DITERIMA"?"Menunggu DPM":"Belum ditetapkan"},
+  ];
+  return <ol className="student-application-timeline">{steps.map((step,i)=><li key={step.label} className={"timeline-step "+step.state} aria-current={step.state==="current"||step.state==="attention"?"step":undefined}><span className="timeline-number" aria-hidden="true">{step.state==="done"?"✓":step.state==="failed"?"×":i+1}</span><div className="timeline-text"><strong>{step.label}</strong><small>{step.detail}</small></div></li>)}</ol>;
 }
 
 function ApplicationProgress({ application }: { application: AnyRow }) {

@@ -133,3 +133,54 @@ td,th{border-color:var(--line)}
 .student-transcript .upload:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 @media(max-width:650px){.student-identity{grid-template-columns:repeat(2,minmax(0,1fr))}.student-identity>div:first-child{grid-column:1/-1}.student-transcript{padding:12px}.transcript-filter{flex:1 1 100%}.search-bar{width:100%}.student-save-actions,.student-transcript-actions{align-items:stretch}.student-save-actions .btn,.student-transcript-actions .btn,.student-transcript-actions .upload{flex:1 1 140px}}
 @media(prefers-color-scheme:dark){.transcript-state.uploaded{background:#183526;color:#91e2b1}.transcript-state.missing{background:#3a2f12;color:#ffd37a}}
+
+/* Student application status: scoped to the recommendation dashboard. */
+.student-application-list{display:grid;gap:14px}
+.student-application-card{min-width:0;border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:16px}
+.student-application-header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.student-application-header>div{flex:1 1 230px;min-width:0}
+.student-application-header h3{font-size:16px;line-height:1.45;margin:4px 0;overflow-wrap:anywhere}
+.student-application-header p{margin:0}
+.application-status{display:inline-flex;align-items:center;font-size:11px;font-weight:700;line-height:1.4;padding:7px 10px;border-radius:7px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.application-status.ongoing{background:var(--soft);color:var(--accent)}
+.application-status.positive{background:#e8f8ef;color:#166534}
+.application-status.negative{background:#fff0f0;color:#a12626}
+.application-status.attention{background:#fff4d6;color:#8a5a00}
+.student-application-section{min-width:0;border-top:1px solid var(--line);padding-top:14px}
+.student-application-card h4{font-size:13px;margin:0 0 12px;line-height:1.45}
+.student-application-timeline{list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0;padding:0}
+.student-application-timeline .timeline-step{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}
+.timeline-step:not(:last-child)::after{content:"";position:absolute;top:15px;left:40px;right:0;height:2px;background:var(--line)}
+.timeline-step.done:not(:last-child)::after{background:#16a34a}
+.timeline-number{display:grid;place-items:center;flex-shrink:0;width:32px;height:32px;border:1px solid var(--line);border-radius:50%;background:var(--bg);color:var(--muted);font-weight:700;font-size:12px}
+.timeline-step.done .timeline-number{background:#e8f8ef;border-color:#bbdfc9;color:#166534}
+.timeline-step.current .timeline-number{background:var(--accent);border-color:var(--accent);color:#fff}
+.timeline-step.attention .timeline-number{background:#fff4d6;border-color:#f0d18a;color:#8a5a00}
+.timeline-step.failed .timeline-number{background:#fff0f0;border-color:#efb8b8;color:#a12626}
+.timeline-text{display:grid;gap:4px;min-width:0;padding-right:6px}
+.timeline-text strong{font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.timeline-text small{font-size:11px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}
+.timeline-step.current .timeline-text strong{color:var(--accent)}
+.timeline-step.attention .timeline-text strong{color:#8a5a00}
+.timeline-step.failed .timeline-text strong{color:#a12626}
+.application-documents{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.application-document{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px 12px;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:12px}
+.application-document>div{min-width:0;flex:1 1 150px}
+.application-document strong{font-size:13px}
+.application-document p{margin:4px 0 0}
+.application-document .transcript-state{margin:0}
+.application-note{padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);overflow-wrap:anywhere}
+.application-note strong{font-size:12px}
+.application-note p{margin:5px 0 0;white-space:pre-wrap}
+.application-action-section{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px 16px}
+.application-action-info{flex:1 1 220px;min-width:0}
+.application-action-info h4{margin:0 0 3px}
+.application-action-info p{margin:0}
+.student-application-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.student-application-actions .btn,.student-application-actions .upload{display:inline-flex;align-items:center;justify-content:center;min-height:40px;margin:0!important;padding:9px 14px;font-size:13px;font-weight:600;text-align:center;border-radius:8px}
+.student-application-actions .upload:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.student-application-empty{border:1px dashed var(--line);border-radius:10px;padding:20px;text-align:center}
+.student-application-empty p{margin:6px 0 0}
+@media(max-width:1050px){.student-application-timeline{grid-template-columns:1fr;gap:10px}.student-application-timeline .timeline-step{flex-direction:row;align-items:center;min-height:42px;gap:12px}.timeline-step:not(:last-child)::after{top:39px;bottom:-11px;left:15px;right:auto;width:2px;height:auto}.timeline-text{padding:0}.application-documents{grid-template-columns:1fr}}
+@media(max-width:650px){.student-application-card{padding:12px;gap:14px}.student-application-header h3{font-size:15px}.student-application-actions{width:100%}.student-application-actions .btn,.student-application-actions .upload{flex:1 1 140px}}
+@media(prefers-color-scheme:dark){.application-status.positive,.timeline-step.done .timeline-number{background:#183526;color:#91e2b1;border-color:#315f48}.application-status.negative,.timeline-step.failed .timeline-number{background:#3b2024;color:#ff9b9b;border-color:#73424a}.application-status.attention,.timeline-step.attention .timeline-number{background:#3a2f12;color:#ffd37a;border-color:#735d2e}.timeline-step.attention .timeline-text strong{color:#ffd37a}.timeline-step.failed .timeline-text strong{color:#ff9b9b}.timeline-step.current .timeline-number{color:#0d141d}}
