@@ -16,3 +16,5 @@ DPM: mahasiswa bimbingan, akses proposal, catatan bimbingan.
 Umum: login, landing, sidebar, notifikasi, layar kecil, navigasi keyboard, mode gelap.
 
 Tidak ada perubahan API, database, algoritma, seed atau hak akses. Validasi visual perlu dilakukan setelah build.
+
+Proposal: tombol Lihat tersedia untuk PDF (pratinjau asli pada tab baru) dan DOCX (pratinjau teks lokal di dialog). File asli selalu dapat diunduh; DOCX tidak dirender sebagai dokumen Word penuh. Akses tetap memakai endpoint unduh yang memeriksa hak akses. Uji PDF, DOCX, berkas rusak, dan akses tanpa izin.

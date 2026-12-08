@@ -255,3 +255,19 @@ html,body{line-height:1.5}button,input,select,textarea{font:inherit}
 @media(max-width:1100px){.ui-toolbar>.ui-actions{margin-left:0}.ui-toolbar>.search-bar{max-width:none}}
 @media(max-width:700px){:root{--ui-padding:14px}.ui-toolbar>.field,.ui-toolbar>.ui-wide-filter,.ui-toolbar>.search-bar,.list-toolbar>.search-bar,.list-toolbar>.field{flex:1 1 100%;max-width:none;min-width:0}.ui-toolbar>.ui-actions{margin-left:0;width:100%}.ui-form-actions>.btn,.student-save-actions>.btn,.student-transcript-actions>.btn,.student-transcript-actions>.upload,.student-application-actions>.btn,.student-application-actions>.upload{flex:1 1 140px}.search-bar .field{flex:1 1 100%}.search-bar .ui-actions{flex:1 1 100%}.search-bar .ui-actions>.btn{flex:1 1 0}.table-wrap th,.table-wrap td{padding:10px}.pagination{justify-content:center}.pagination .btn{min-width:95px}.topbar .user-menu{gap:8px}}
 @media(prefers-reduced-motion:reduce){.btn,.upload,.filter-btn,.bell{transition:none}}
+
+/* Private DOCX text preview, shared by authorized proposal readers. */
+.proposal-preview-dialog{width:min(880px,calc(100vw - 28px));max-height:90vh;padding:0;border:1px solid var(--line);border-radius:var(--ui-card);background:var(--card);color:var(--ink);box-shadow:0 18px 64px #0003;overflow:hidden}
+.proposal-preview-dialog[open]{display:flex;flex-direction:column}
+.proposal-preview-dialog::backdrop{background:#0a1b36aa}
+.proposal-preview-header,.proposal-preview-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;flex-wrap:wrap}
+.proposal-preview-header{border-bottom:1px solid var(--line)}
+.proposal-preview-header>div{flex:1;min-width:0}
+.proposal-preview-header h2{font-size:16px;margin:0}
+.proposal-preview-header p{margin:4px 0 0;overflow-wrap:anywhere}
+.proposal-preview-info{background:var(--soft);color:var(--ink);font-size:12px;line-height:1.6;padding:12px 18px;margin:0}
+.proposal-preview-body{overflow:auto;min-height:100px;flex:1;padding:18px;background:var(--bg)}
+.proposal-preview-paper{max-width:700px;margin:auto;padding:24px;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}
+.proposal-preview-paper p{white-space:pre-wrap;line-height:1.6;margin:0 0 8px}
+.proposal-preview-footer{justify-content:flex-end;border-top:1px solid var(--line)}
+@media(max-width:650px){.proposal-preview-paper{padding:12px}.proposal-preview-body{padding:10px}.proposal-preview-footer .btn{flex:1 1 120px}}
