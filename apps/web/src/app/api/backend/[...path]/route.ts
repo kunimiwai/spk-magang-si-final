@@ -15,8 +15,9 @@ async function proxyRequest(request: NextRequest) {
   const body = method === "GET" || method === "HEAD" ? undefined : await request.arrayBuffer();
   let upstream: Response;
   try {
-    upstream = await fetch(base + "/" + path + request.nextUrl.search, { method, headers, body, cache: "no-store", signal: AbortSignal.timeout(30000) });
-  } catch {
+    upstream = await fetch(base + "/" + path + request.nextUrl.search, { method, headers, body, cache: "no-store", signal: AbortSignal.timeout(path === "recommendations/latest" ? 90000 : 30000) });
+  } catch (error) {
+    if (error instanceof Error && error.name === "TimeoutError") return NextResponse.json({ message: "Waktu respons API terlampaui. Periksa status sebelum mengulangi proses." }, { status: 504 });
     return NextResponse.json({ message: "API belum dapat dijangkau" }, { status: 502 });
   }
   const responseHeaders = new Headers();

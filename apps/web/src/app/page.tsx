@@ -117,6 +117,8 @@ export default function HomePage() {
   const [recommendations, setRecommendations] = useState<AnyRow | null>(null);
   const [cluster, setCluster] = useState<AnyRow | null>(null);
   const [sawResults, setSawResults] = useState<AnyRow | null>(null);
+  const [sawProgress, setSawProgress] = useState<{state:string;processed:number;total:number;message?:string}|null>(null);
+  const sawLoadRef = useRef<Promise<void>|null>(null);
   const [sawStudentNim, setSawStudentNim] = useState("");
   const [recommendationSort, setRecommendationSort] = useState("new");
   const [weights, setWeights] = useState<Record<string, number>>({ bidang: .5, nilai: .3, jarak: .2 });
@@ -147,7 +149,24 @@ export default function HomePage() {
       setWeights(Object.fromEntries(values[5].weightVersion.weights.map((w: AnyRow) => [w.code, Number(w.weight)])));
     }
   }, [studentPage, partnerPage, partnerFilter, accountPage, cohort, accountSearch, accountRoleFilter, studentSearch, transcriptFilter, partnerSearch]);
-  const loadSavedSaw=useCallback(async()=>{const data=await api<any>("recommendations/latest");setSawResults(data);setSawStudentNim(prev=>data.results?.some((r:AnyRow)=>r.nim===prev)?prev:data.results?.[0]?.nim||"");},[]);
+  const loadSavedSaw=useCallback(async()=>{
+    if(sawLoadRef.current)return sawLoadRef.current;
+    const task=(async()=>{
+      const results:AnyRow[]=[];
+      let offset:number|null=0;
+      while(offset!==null){
+        const data:AnyRow=await api<AnyRow>("recommendations/latest?offset="+offset+"&limit=20");
+        results.push(...(data.results||[]));
+        const next=data.nextOffset;
+        if(next!==null&&(!Number.isSafeInteger(next)||next<=offset))throw new Error("Halaman hasil SAW tidak valid.");
+        offset=next;
+      }
+      setSawResults({total:results.length,results});
+      setSawStudentNim(prev=>results.some(r=>r.nim===prev)?prev:results[0]?.nim||"");
+    })();
+    sawLoadRef.current=task;
+    try{await task;}finally{if(sawLoadRef.current===task)sawLoadRef.current=null;}
+  },[]);
   const loadStudent = useCallback(async () => {
     const values = await Promise.all([api<any>("students/me"), api<any>("applications")]);
     setProfile(values[0]); setInterest(values[0].interest); setGrades(values[0].relevantGrades || {});
@@ -276,11 +295,22 @@ export default function HomePage() {
   };
 
   const runAllSaw = async () => act(async () => {
-    const result = await api<any>("recommendations/run-all", { method: "POST" });
-    await loadSavedSaw();
-    setSawStudentNim(result.results?.[0]?.nim ?? "");
-    return result;
+    type Job={state:string;processed:number;total:number;message?:string};
+    try {
+      let job=await api<Job>("recommendations/run-all/start",{method:"POST"});
+      setSawProgress(job);
+      while(job.state==="running"){
+        await new Promise(resolve=>setTimeout(resolve,2000));
+        job=await api<Job>("recommendations/run-all/status");
+        setSawProgress(job);
+      }
+      if(job.state!=="done")throw new Error(job.message||"Perhitungan tidak selesai. Periksa hasil tersimpan sebelum mengulang.");
+      if(sawLoadRef.current)await sawLoadRef.current.catch(()=>{});
+      await loadSavedSaw();
+      return job;
+    } finally {setSawProgress(null);}
   }, "Perhitungan SAW seluruh mahasiswa selesai.");
+  const sawProgressView=sawProgress&&<div className="muted" role="status" aria-live="polite"><p>Memproses SAW: {sawProgress.processed} dari {sawProgress.total||"…"} mahasiswa{ sawProgress.total>0 ? " ("+Math.floor(sawProgress.processed/sawProgress.total*100)+"%)" : ""}.</p>{sawProgress.total>0?<progress max={sawProgress.total} value={sawProgress.processed}/>:<progress/>}<p>Proses berjalan bertahap. Jangan jalankan ulang.</p></div>;
 
   const adminNav = ["Dashboard", "Data Mahasiswa", "Data Tempat Magang", "Kriteria dan Bobot", "Hasil Rekomendasi", "Pengajuan dan DPM", "Kelola Akun", "Basis Data MySQL"];
   const nav = user?.role === "ADMIN" ? adminNav : user?.role === "MAHASISWA" ? ["Rekomendasi", "Catatan DPM"] : ["Mahasiswa Bimbingan"];
@@ -339,8 +369,8 @@ export default function HomePage() {
         </form></Panel>
       </>;
       if (page === "Analisis K-Means") return <Panel title="Pengelompokan mitra"><p>Skor bidang DTA, PSI, dan SIA distandardisasi dengan z-score. Jumlah klaster awal 3. Sistem menghitung ulang otomatis setelah perubahan data mitra; tombol di bawah dapat digunakan untuk menjalankan ulang secara manual.</p><ActionGroup><Btn disabled={busy} onClick={()=>act(async()=>{const result=await api<any>("analysis/kmeans/run",{method:"POST",...json({clusters:3})});setCluster(result);return result;},"K-Means selesai.")}>Jalankan K-Means</Btn></ActionGroup>{cluster&&<><h3>Standardisasi z-score</h3><Table headers={["Variabel","Rerata","Simpangan baku"]}>{["DTA","PSI","SIA"].map((feature,index)=><tr key={feature}><td>{feature}</td><td>{Number(cluster.run.parameters?.standardization?.means?.[index]??0).toFixed(4)}</td><td>{Number(cluster.run.parameters?.standardization?.standardDeviations?.[index]??0).toFixed(4)}</td></tr>)}</Table><p className="muted">SSE {Number(cluster.run.sse).toFixed(4)} · Silhouette {Number(cluster.run.silhouette).toFixed(4)} · Iterasi tersimpan pada hasil analisis.</p><p className="muted">Skor data simulasi belum tervalidasi. Jumlah klaster akhir ditetapkan 3 karena terdapat tiga peminatan (DTA, PSI, SIA). Nilai k lain ditampilkan sebagai pembanding; apabila silhouette k lain lebih tinggi, alasan pemilihan k = 3 perlu dijelaskan dalam laporan penelitian.</p><h3>Evaluasi jumlah klaster</h3><Table headers={["Jumlah klaster","SSE","Silhouette","Iterasi"]}>{(cluster.run.parameters?.evaluation||[]).map((row:AnyRow)=><tr key={row.clusters}><td>{row.clusters}</td><td>{Number(row.sse).toFixed(4)}</td><td>{row.clusters===1?"—":Number(row.silhouette).toFixed(4)}</td><td>{row.iterations}</td></tr>)}</Table><h3>Hasil pengelompokan mitra</h3><ClusterOverview assignments={cluster.assignments||[]}/><Table headers={["Mitra","Klaster","Label dominan"]}>{(cluster.assignments||[]).map((row:AnyRow)=><tr key={row.id}><td>{row.name}</td><td>{row.cluster+1}</td><td>{row.interest}</td></tr>)}</Table></>}</Panel>;
-      if(page==="Analisis SAW"){const entry=filteredSaw.find((r:AnyRow)=>r.nim===sawStudentNim)||filteredSaw[0];return <><Panel title="Analisis SAW per mahasiswa"><p>Benefit: r = x / x maksimum. Cost: r = x minimum / x. Kecocokan nilai: x = min(1, nilai relevan / nilai minimum mitra).</p><Toolbar>{cohortSelect}<label className="field ui-wide-filter"><span>Pilih mahasiswa</span><select value={entry?.nim||""} onChange={e=>setSawStudentNim(e.target.value)}>{filteredSaw.map((r:AnyRow)=><option key={r.nim} value={r.nim}>{r.name||r.nim} · {r.nim} · {r.interest}</option>)}</select></label><ActionGroup><Btn disabled={busy} onClick={runAllSaw}>Hitung SAW seluruh mahasiswa</Btn></ActionGroup></Toolbar>{entry&&<><p>Nilai relevan: {Number(entry.result.relevantGrade).toFixed(2)} · {entry.interest}</p>{entry.stale&&<p className="warning">Hasil tersimpan mungkin sudah tidak sesuai dengan data saat ini. Hitung ulang.</p>}<Table headers={["Kriteria","Jenis","Bobot perhitungan"]}>{(entry.result.criteria||[]).map((w:AnyRow)=><tr key={w.code}><td>{w.code}</td><td>{w.type}</td><td>{Number(w.weight).toFixed(2)}</td></tr>)}</Table></>}</Panel>{entry&&<><Panel title="1. Matriks keputusan (x) dan normalisasi (r)"><Table headers={["Mitra","x bidang","x nilai","x jarak","r bidang","r nilai","r jarak"]}>{entry.result.items.map((r:AnyRow)=><tr key={r.id}><td>{r.partner.name}</td><td>{r.partner.fieldScore}</td><td>{Math.min(1,Number(entry.result.relevantGrade)/Number(r.partner.minimumGrade)).toFixed(4)}</td><td>{r.partner.distanceKm}</td>{["bidang","nilai","jarak"].map(k=><td key={k}>{Number(r.normalized[k]).toFixed(4)}</td>)}</tr>)}</Table></Panel><Panel title="2. Skor terbobot dan peringkat"><Table headers={["Rank","Mitra","w · r bidang","w · r nilai","w · r jarak","Skor V"]}>{entry.result.items.map((r:AnyRow)=><tr key={r.id}><td>{r.rank}</td><td>{r.partner.name}</td>{["bidang","nilai","jarak"].map(k=><td key={k}>{Number(r.weighted[k]).toFixed(4)}</td>)}<td><b>{Number(r.score).toFixed(4)}</b></td></tr>)}</Table></Panel></>}</>;}
-      if(page==="Hasil Rekomendasi")return <Panel title="Hasil rekomendasi SAW"><Toolbar>{cohortSelect}<SearchBar label="Cari hasil rekomendasi" placeholder="Nama, NIM, peminatan atau mitra rekomendasi" value={recommendationSearch} onSearch={setRecommendationSearch}/><label className="field ui-filter"><span>Urutkan hasil</span><select value={recommendationSort} onChange={e=>setRecommendationSort(e.target.value)}><option value="new">Data terbaru</option><option value="score">Skor tertinggi</option></select></label><ActionGroup><Btn disabled={busy} onClick={runAllSaw}>Hitung SAW seluruh mahasiswa</Btn></ActionGroup></Toolbar><p className="muted search-result" aria-live="polite">{searchedSaw.length} hasil ditemukan.</p><Table headers={["No","Mahasiswa","Angkatan","Peminatan","Nilai","Rekomendasi 1","Rekomendasi 2","Rekomendasi 3","Diperbarui"]}>{[...searchedSaw].sort((a:AnyRow,b:AnyRow)=>recommendationSort==="score"?Number(b.result.items?.[0]?.score||0)-Number(a.result.items?.[0]?.score||0):new Date(b.updatedAt).getTime()-new Date(a.updatedAt).getTime()).map((r:AnyRow,i)=><tr key={r.nim}><td>{i+1}</td><td>{r.name||r.nim}<br/><small>{r.nim}</small></td><td>{r.entryYear}</td><td>{r.interest}</td><td>{Number(r.result.relevantGrade).toFixed(2)}</td>{[0,1,2].map(j=><td key={j}>{r.result.items[j]?r.result.items[j].partner.name+" ("+Number(r.result.items[j].score).toFixed(4)+")":"—"}</td>)}<td>{new Date(r.updatedAt).toLocaleString("id-ID")}{r.stale&&<p className="warning">Perlu hitung ulang</p>}</td></tr>)}</Table>{!searchedSaw.length&&<p className="empty-state">{recommendationSearch?"Tidak ada hasil rekomendasi yang sesuai.":"Belum ada hasil tersimpan."}</p>}</Panel>;
+      if(page==="Analisis SAW"){const entry=filteredSaw.find((r:AnyRow)=>r.nim===sawStudentNim)||filteredSaw[0];return <><Panel title="Analisis SAW per mahasiswa"><p>Benefit: r = x / x maksimum. Cost: r = x minimum / x. Kecocokan nilai: x = min(1, nilai relevan / nilai minimum mitra).</p><Toolbar>{cohortSelect}<label className="field ui-wide-filter"><span>Pilih mahasiswa</span><select value={entry?.nim||""} onChange={e=>setSawStudentNim(e.target.value)}>{filteredSaw.map((r:AnyRow)=><option key={r.nim} value={r.nim}>{r.name||r.nim} · {r.nim} · {r.interest}</option>)}</select></label><ActionGroup><Btn disabled={busy} onClick={runAllSaw}>Hitung SAW seluruh mahasiswa</Btn></ActionGroup></Toolbar>{sawProgressView}{entry&&<><p>Nilai relevan: {Number(entry.result.relevantGrade).toFixed(2)} · {entry.interest}</p>{entry.stale&&<p className="warning">Hasil tersimpan mungkin sudah tidak sesuai dengan data saat ini. Hitung ulang.</p>}<Table headers={["Kriteria","Jenis","Bobot perhitungan"]}>{(entry.result.criteria||[]).map((w:AnyRow)=><tr key={w.code}><td>{w.code}</td><td>{w.type}</td><td>{Number(w.weight).toFixed(2)}</td></tr>)}</Table></>}</Panel>{entry&&<><Panel title="1. Matriks keputusan (x) dan normalisasi (r)"><Table headers={["Mitra","x bidang","x nilai","x jarak","r bidang","r nilai","r jarak"]}>{entry.result.items.map((r:AnyRow)=><tr key={r.id}><td>{r.partner.name}</td><td>{r.partner.fieldScore}</td><td>{Math.min(1,Number(entry.result.relevantGrade)/Number(r.partner.minimumGrade)).toFixed(4)}</td><td>{r.partner.distanceKm}</td>{["bidang","nilai","jarak"].map(k=><td key={k}>{Number(r.normalized[k]).toFixed(4)}</td>)}</tr>)}</Table></Panel><Panel title="2. Skor terbobot dan peringkat"><Table headers={["Rank","Mitra","w · r bidang","w · r nilai","w · r jarak","Skor V"]}>{entry.result.items.map((r:AnyRow)=><tr key={r.id}><td>{r.rank}</td><td>{r.partner.name}</td>{["bidang","nilai","jarak"].map(k=><td key={k}>{Number(r.weighted[k]).toFixed(4)}</td>)}<td><b>{Number(r.score).toFixed(4)}</b></td></tr>)}</Table></Panel></>}</>;}
+      if(page==="Hasil Rekomendasi")return <Panel title="Hasil rekomendasi SAW"><Toolbar>{cohortSelect}<SearchBar label="Cari hasil rekomendasi" placeholder="Nama, NIM, peminatan atau mitra rekomendasi" value={recommendationSearch} onSearch={setRecommendationSearch}/><label className="field ui-filter"><span>Urutkan hasil</span><select value={recommendationSort} onChange={e=>setRecommendationSort(e.target.value)}><option value="new">Data terbaru</option><option value="score">Skor tertinggi</option></select></label><ActionGroup><Btn disabled={busy} onClick={runAllSaw}>Hitung SAW seluruh mahasiswa</Btn></ActionGroup></Toolbar>{sawProgressView}<p className="muted search-result" aria-live="polite">{searchedSaw.length} hasil ditemukan.</p><Table headers={["No","Mahasiswa","Angkatan","Peminatan","Nilai","Rekomendasi 1","Rekomendasi 2","Rekomendasi 3","Diperbarui"]}>{[...searchedSaw].sort((a:AnyRow,b:AnyRow)=>recommendationSort==="score"?Number(b.result.items?.[0]?.score||0)-Number(a.result.items?.[0]?.score||0):new Date(b.updatedAt).getTime()-new Date(a.updatedAt).getTime()).map((r:AnyRow,i)=><tr key={r.nim}><td>{i+1}</td><td>{r.name||r.nim}<br/><small>{r.nim}</small></td><td>{r.entryYear}</td><td>{r.interest}</td><td>{Number(r.result.relevantGrade).toFixed(2)}</td>{[0,1,2].map(j=><td key={j}>{r.result.items[j]?r.result.items[j].partner.name+" ("+Number(r.result.items[j].score).toFixed(4)+")":"—"}</td>)}<td>{new Date(r.updatedAt).toLocaleString("id-ID")}{r.stale&&<p className="warning">Perlu hitung ulang</p>}</td></tr>)}</Table>{!searchedSaw.length&&<p className="empty-state">{recommendationSearch?"Tidak ada hasil rekomendasi yang sesuai.":"Belum ada hasil tersimpan."}</p>}</Panel>;
       if (page === "Pengajuan dan DPM") return <>{cohortSelect}
         <Panel title="Pengajuan mahasiswa"><SearchBar label="Cari pengajuan" placeholder="Nama mahasiswa, NIM, mitra, status atau DPM" value={applicationSearch} onSearch={setApplicationSearch}/><p className="muted search-result" aria-live="polite">{searchedApps.length} pengajuan ditemukan.</p><Table headers={["Mahasiswa","Peminatan","Mitra","Status berkas","Transkrip","Proposal","Diteruskan","Status pengajuan","DPM","Tindakan Admin"]}>{searchedApps.map(a=><tr key={a.id}>
           <td>{a.student?.name}<br/><small>{a.student?.studentProfile?.nim}</small></td><td>{a.interestSnapshot}</td><td>{a.partner?.name}</td>

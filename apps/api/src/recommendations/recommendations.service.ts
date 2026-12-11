@@ -1,52 +1,84 @@
-import { BadRequestException, Injectable } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, Logger } from "@nestjs/common";
 import { createHash } from "node:crypto";
 import { PartnerAvailability } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { calculateSaw, DEFAULT_SAW_CRITERIA, recommendationInputs } from "../algorithms/saw";
 import { calculateRelevantGrade } from "../students/student-subjects";
 
+type SawJob = { state: "idle" | "running" | "done" | "failed"; processed: number; total: number; message?: string };
+
 @Injectable()
 export class RecommendationsService {
+  private readonly logger = new Logger(RecommendationsService.name);
+  private allInProgress = false;
+  private allJob: SawJob = { state: "idle", processed: 0, total: 0 };
   constructor(private readonly prisma: PrismaService) {}
 
-  async forAllStudents() {
-    const profiles = await this.prisma.studentProfile.findMany({
-      where: { user: { is: { isActive: true } } },
-      select: { userId: true, nim: true, interest: true, entryYear:true, user:{select:{name:true}}, relevantGrades: true, updatedAt: true },
-      orderBy: { nim: "asc" },
+  getAllStatus(): SawJob { return { ...this.allJob }; }
+
+  startAll(): SawJob {
+    if (this.allJob.state === "running") return this.getAllStatus();
+    if (this.allInProgress) throw new ConflictException("Perhitungan SAW sedang berlangsung.");
+    this.allJob = { state: "running", processed: 0, total: 0 };
+    // Run in the API process; polling requests stay short. A restart interrupts the job.
+    void this.forAllStudents((processed, total) => {
+      this.allJob = { state: "running", processed, total };
+    }, false).then(({ total }) => {
+      this.allJob = { state: "done", processed: total, total };
+    }).catch((error: unknown) => {
+      this.logger.error("Perhitungan SAW massal gagal", error instanceof Error ? error.stack : undefined);
+      this.allJob = { ...this.allJob, state: "failed", message: "Perhitungan terhenti. Hasil yang sudah tersimpan tetap ada. Coba lagi setelah memeriksa server." };
     });
-    const graded = profiles.filter(profile =>
-      profile.relevantGrades !== null &&
-      typeof profile.relevantGrades === "object" &&
-      !Array.isArray(profile.relevantGrades) &&
-      Object.keys(profile.relevantGrades as Record<string, unknown>).length > 0,
-    );
-    const results: { nim: string; interest: string; name:string; entryYear:number; updatedAt:Date; result: Awaited<ReturnType<RecommendationsService["forStudent"]>> }[] = [];
-    // Keep database and clustering work bounded when processing an entire cohort.
-    for (let offset = 0; offset < graded.length; offset += 10) {
-      const batch = await Promise.all(graded.slice(offset, offset + 10).map(async profile => ({
-        nim: profile.nim,
-        name:profile.user.name, entryYear:profile.entryYear,
-        interest: profile.interest,
-        updatedAt: profile.updatedAt,
-        result: await this.forStudent(profile.userId),
-      })));
-      results.push(...batch);
+    return this.getAllStatus();
+  }
+
+  async forAllStudents(onProgress?: (processed: number, total: number) => void, collectResults = true) {
+    if (this.allInProgress) throw new ConflictException("Perhitungan SAW sedang berlangsung.");
+    this.allInProgress = true;
+    try {
+      const profiles = await this.prisma.studentProfile.findMany({
+        where: { user: { is: { isActive: true } } },
+        select: { userId: true, nim: true, interest: true, entryYear: true, user: { select: { name: true } }, relevantGrades: true, updatedAt: true },
+        orderBy: { nim: "asc" },
+      });
+      const graded = profiles.filter(profile =>
+        profile.relevantGrades !== null &&
+        typeof profile.relevantGrades === "object" &&
+        !Array.isArray(profile.relevantGrades) &&
+        Object.keys(profile.relevantGrades as Record<string, unknown>).length > 0,
+      );
+      const results: { nim: string; interest: string; name: string; entryYear: number; updatedAt: Date; result: Awaited<ReturnType<RecommendationsService["forStudent"]>> }[] = [];
+      let processed = 0;
+      onProgress?.(processed, graded.length);
+      // Sequential writes leave room for other requests in a three-connection pool.
+      for (const profile of graded) {
+        const result = await this.forStudent(profile.userId);
+        if (collectResults) results.push({ nim: profile.nim, name: profile.user.name, entryYear: profile.entryYear, interest: profile.interest, updatedAt: profile.updatedAt, result });
+        onProgress?.(++processed, graded.length);
+      }
+      return { total: processed, results };
+    } finally {
+      this.allInProgress = false;
     }
-    return { total: results.length, results };
   }
 
   // Restore stored results without generating another calculation or mixing historical weights.
-  async latestAll() {
-    const profiles = await this.prisma.studentProfile.findMany({where:{user:{is:{isActive:true}}},select:{userId:true,nim:true,interest:true,entryYear:true,updatedAt:true,user:{select:{name:true}}}});
+  async latestAll(offset = 0, limit?: number) {
+    const profiles = await this.prisma.studentProfile.findMany({where:{user:{is:{isActive:true}}},orderBy:{nim:"asc"},...(limit===undefined?{}:{skip:offset,take:limit}),select:{userId:true,nim:true,interest:true,entryYear:true,updatedAt:true,user:{select:{name:true}}}});
     const latestWeight=await this.prisma.weightVersion.findFirst({orderBy:{version:"desc"},select:{id:true}});
     const currentPartners=await this.prisma.partner.findMany({where:{isActive:true,availability:{not:PartnerAvailability.TIDAK_TERSEDIA},distanceKm:{gt:0},minimumGrade:{gt:0}},select:{id:true,scoreDta:true,scorePsi:true,scoreSia:true,updatedAt:true}});
-    const results=await Promise.all(profiles.map(async p=>{
+    const labelCache = new Map<string, {partnerId:string; clusterLabel:string|null}[]>();
+    const results = [];
+    for (const p of profiles) {
       const run=await this.prisma.recommendationRun.findFirst({where:{studentId:p.userId},orderBy:[{createdAt:"desc"},{id:"desc"}],include:{results:{orderBy:{rank:"asc"},include:{partner:{select:{name:true,category:true,address:true,updatedAt:true}}}}}});
-      if(!run)return null;
+      if(!run)continue;
       const snapshot=run.inputSnapshot as any;
       const alternatives=Array.isArray(snapshot.alternatives)?snapshot.alternatives:[];
-      const labels= snapshot.clusterRunId ? await this.prisma.clusterResult.findMany({where:{runId:snapshot.clusterRunId}}):[];
+      const clusterRunId = typeof snapshot.clusterRunId === "string" ? snapshot.clusterRunId : null;
+      if (clusterRunId && !labelCache.has(clusterRunId)) {
+        labelCache.set(clusterRunId, await this.prisma.clusterResult.findMany({where:{runId:clusterRunId},select:{partnerId:true,clusterLabel:true}}));
+      }
+      const labels = clusterRunId ? labelCache.get(clusterRunId) ?? [] : [];
       const items=run.results.map(row=>{
         const a=alternatives.find((x:any)=>x.id===row.partnerId)||{};
         const e=(row.explanation??{}) as any;
@@ -55,10 +87,9 @@ export class RecommendationsService {
       const field=p.interest==="DTA"?"scoreDta":p.interest==="PSI"?"scorePsi":"scoreSia";
       const eligible=currentPartners.filter(x=>x[field]!==null);
       const partnerChanged=eligible.length!==alternatives.length||eligible.some(x=>x.updatedAt>run.createdAt||!alternatives.some((a:any)=>a.id===x.id));
-      return {nim:p.nim,name:p.user.name,entryYear:p.entryYear,interest:snapshot.interest??p.interest,updatedAt:run.createdAt,stale:partnerChanged||p.updatedAt>run.createdAt||run.weightVersionId!==(latestWeight?.id??null)||run.results.some(r=>r.partner.updatedAt>run.createdAt),result:{runId:run.id,relevantGrade:snapshot.relevantGrade,criteria:snapshot.criteria??[],items,sensitivity:[]}};
-    }));
-    const available=results.filter(r=>r!==null);
-    return {total:available.length,results:available};
+      results.push({nim:p.nim,name:p.user.name,entryYear:p.entryYear,interest:snapshot.interest??p.interest,updatedAt:run.createdAt,stale:partnerChanged||p.updatedAt>run.createdAt||run.weightVersionId!==(latestWeight?.id??null)||run.results.some(r=>r.partner.updatedAt>run.createdAt),result:{runId:run.id,relevantGrade:snapshot.relevantGrade,criteria:snapshot.criteria??[],items,sensitivity:[]}});
+    }
+    return {total:results.length,results,...(limit===undefined?{}:{nextOffset:profiles.length===limit?offset+limit:null})};
   }
 
   async forStudent(userId: string) {
@@ -162,7 +193,7 @@ export class RecommendationsService {
         })),
       });
       return created;
-    });
+    }, { maxWait: 10000, timeout: 20000 });
 
     const partnerMap = new Map(eligible.map(partner => [partner.id, partner]));
     const items = ranked.map(result => {
